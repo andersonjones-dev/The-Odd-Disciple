@@ -1274,7 +1274,7 @@ window.ScoreKit = (function () {
     ruth: { id: 'ruth', name: 'Ruth', title: 'The Follower', faction: 'neutral', night: 'follow', once: true, text: 'Neutral until you choose. Once per game, at night, choose a player: you join their side (Villagers or Mafia) and win when they win. If you never choose, you count with the villagers.', ref: 'Ruth 1:16', para: 'Ruth told Naomi, “Where you go I will go,” and stayed at her side.' },
     lazarus: { id: 'lazarus', name: 'Lazarus', title: 'The Risen', faction: 'neutral', night: 'none', text: 'Neutral. The first time you fall in the night, you rise again at the next dawn, and the villagers are told. You win, alongside whoever else wins, if you are alive when the game ends. Until then you count with the villagers.', ref: 'John 11:43-44', para: 'Jesus called out “Lazarus, come forth,” and the man who had died came out of the tomb.' },
     barabbas: { id: 'barabbas', name: 'Barabbas', title: 'The Released', faction: 'neutral', night: 'none', text: 'Neutral. The first time the villagers vote you out, you are released and spared, and the villagers are told. You win, alongside whoever else wins, if you are alive when the game ends. Until then you count with the villagers.', ref: 'Mark 15:15', para: 'The crowd asked for Barabbas to be set free, and Pilate released him.' },
-    saul: { id: 'saul', name: 'Saul', title: 'The Convert', faction: 'town', night: 'none', text: 'A villager. On the first two nights, Pontius Pilate’s investigation reads you as MAFIA, because of your past. After that you read clean. You may need to prove yourself.', ref: 'Acts 9:1-19', para: 'Saul set out to arrest the believers, and was met on the road to Damascus.' },
+    saul: { id: 'saul', name: 'Saul', title: 'The Convert', faction: 'town', night: 'none', text: 'A villager. On nights 1 and 2, anyone who checks your side reads you as MAFIA, because of your past. After that you read clean.', ref: 'Acts 9:1-19', para: 'Saul set out to arrest the believers, and was met on the road to Damascus.' },
     eutychus: { id: 'eutychus', name: 'Eutychus', title: 'The Dozer', faction: 'town', night: 'none', text: 'A villager. You dozed off during the sermon: your vote counts for nothing. No one else can see that.', ref: 'Acts 20:9', para: 'A young man named Eutychus sank into a deep sleep as Paul talked on and on, and fell from the window.' },
     pharaoh: { id: 'pharaoh', name: 'Pharaoh', title: 'The Hardened Heart', faction: 'traitor', night: 'attack', aux: 'decree', text: 'A mafia member. Once per game, at night, harden your heart: tomorrow the villagers may not skip the vote.', ref: 'Exodus 8:15', para: 'Pharaoh hardened his heart and would not let the people go.' },
     jonah: { id: 'jonah', name: 'Jonah', title: 'The Reluctant', faction: 'neutral', night: 'none', text: 'Neutral. You win alone if the villagers vote you out on day 1 or day 2. Otherwise you count with the villagers.', ref: 'Jonah 1:12', para: 'Jonah told the sailors to throw him into the sea.' }
@@ -1324,7 +1324,7 @@ window.ScoreKit = (function () {
     if (T < 1) errs.push('Need at least 1 mafia member.');
     if (T < spec) errs.push('Not enough mafia for the mafia roles chosen (' + spec + ' special mafia roles, ' + T + ' mafia).');
     if (n >= MIN && T * 2 >= n) errs.push('Too many mafia for ' + n + ' players.');
-    if (sel.indexOf('saul') >= 0 && sel.indexOf('investigator') < 0) errs.push('Saul needs Pontius Pilate in the game: Pilate is the only one who can check him.');
+    if (sel.indexOf('saul') >= 0 && !['investigator', 'john', 'nathan', 'thomas', 'peter'].some(r => sel.indexOf(r) >= 0)) errs.push('Saul needs someone who can check him: Pontius Pilate, John, Nathan, Thomas or Peter.');
     const others = sel.filter(r => ROLES[r].faction !== 'traitor').length;
     if (n >= MIN && T + others > n) errs.push('Too many special roles for ' + n + ' players. Remove ' + (T + others - n) + '.');
     return errs;
@@ -1395,15 +1395,16 @@ window.ScoreKit = (function () {
   }
   /* ----- Dawn Events: one random card each morning (the host picks Calm, Eventful or Off) ----- */
   const EVENT_CARDS = ['manna', 'bush', 'babel', 'sabbath', 'pillar', 'jubilee', 'famine', 'lots', 'messenger', 'joshua'];
-  function sideOf(t) { return t.role === 'ananias' ? 'Villagers' : isTraitor(t) ? 'Mafia' : 'Villagers'; }
+  const susSaul = (t, s) => t.role === 'saul' && s.round <= 2;   // Saul reads as Mafia to every check on nights 1 and 2
+  function sideOf(t, s) { return susSaul(t, s) ? 'Mafia' : t.role === 'ananias' ? 'Villagers' : isTraitor(t) ? 'Mafia' : 'Villagers'; }
   function drawEvent(s, now) {
     const mode = s.cfg.events || 'eventful'; if (mode === 'off') return;
     if (rnd(s) >= (mode === 'calm' ? 0.3 : 0.65)) return;
     const al = alive(s); const wasSabbath = !!(s.ledger && s.ledger.sabbath);
     const pool = EVENT_CARDS.filter(c => c !== s.lastCard && !((c === 'manna' || c === 'bush' || c === 'lots' || c === 'messenger') && al.length < 3) && !(c === 'joshua' && (s.round < 2 || s.joshuaDone || wasSabbath || !s.nightSnap)));
     const card = pick(s, pool); s.lastCard = card; const fx = { round: s.round, card };
-    if (card === 'messenger') { const rc = pick(s, al), wh = pick(s, al.filter(x => x.id !== rc.id)), real = rnd(s) < 2 / 3, side = sideOf(wh), claim = (real ? side : side === 'Mafia' ? 'Villagers' : 'Mafia'); deliverLetter(s, null, rc, wh, claim, real ? 'true' : 'forged'); }
-    if (card === 'manna' || card === 'bush' || card === 'lots') { const p = pick(s, al); fx.pid = p.id; if (card === 'bush') fx.side = sideOf(p); if (card === 'manna') s.carry.manna = p.id; if (card === 'lots') s.bonus[p.id] = (s.bonus[p.id] || 0) + 1; }
+    if (card === 'messenger') { const rc = pick(s, al), wh = pick(s, al.filter(x => x.id !== rc.id)), real = rnd(s) < 2 / 3, side = sideOf(wh, s), claim = (real ? side : side === 'Mafia' ? 'Villagers' : 'Mafia'); deliverLetter(s, null, rc, wh, claim, real ? 'true' : 'forged'); }
+    if (card === 'manna' || card === 'bush' || card === 'lots') { const p = pick(s, al); fx.pid = p.id; if (card === 'bush') fx.side = sideOf(p, s); if (card === 'manna') s.carry.manna = p.id; if (card === 'lots') s.bonus[p.id] = (s.bonus[p.id] || 0) + 1; }
     if (card === 'sabbath') s.carry.sabbath = true;
     if (card === 'famine' && s.cfg.daySec > 0) setDeadline(s, Math.max(20, Math.round(s.cfg.daySec / 2)), now);
     s.fx = fx; sys(s, 'Dawn event: ' + ({ manna: 'Manna from Heaven', bush: 'The Burning Bush', babel: 'The Tower of Babel', sabbath: 'Sabbath Rest', pillar: 'Pillar of Fire', jubilee: 'Year of Jubilee', famine: 'Famine', lots: 'Lots Are Cast', messenger: 'The Messenger', joshua: 'The Sun Stands Still' })[card] + '!');
@@ -1460,7 +1461,7 @@ window.ScoreKit = (function () {
     } else L.push(sab ? 'The mafia rested.' : 'The mafia attacked no one.');
     s.carry.manna = null;
     // 5 Peter
-    al.filter(p => p.role === 'peter' && !blocked[p.id] && !s.used[p.id] && !sab).forEach(pe => { const t = act(pe.id).target; if (!t) return; s.used[pe.id] = true; visits[t] = (visits[t] || 0) + 1; const tg = byId(s, t); if (isTraitor(tg)) { die(tg, 'sword'); L.push(rn(pe) + ' struck ' + tg.name + ', a mafia member. ' + tg.name + ' fell.'); } else { die(pe, 'sword'); L.push(rn(pe) + ' struck ' + tg.name + ', who is not a mafia member. Peter fell instead.'); } });
+    al.filter(p => p.role === 'peter' && !blocked[p.id] && !s.used[p.id] && !sab).forEach(pe => { const t = act(pe.id).target; if (!t) return; s.used[pe.id] = true; visits[t] = (visits[t] || 0) + 1; const tg = byId(s, t); if (isTraitor(tg) || susSaul(tg, s)) { die(tg, 'sword'); L.push(rn(pe) + ' struck ' + tg.name + ', a mafia member. ' + tg.name + ' fell.'); } else { die(pe, 'sword'); L.push(rn(pe) + ' struck ' + tg.name + ', who is not a mafia member. Peter fell instead.'); } });
     // 6 Elijah (brings back whoever fell before tonight)
     al.filter(p => p.role === 'elijah' && !blocked[p.id] && !s.used[p.id]).forEach(e => {
       if (!act(e.id).use) return; const back = prev && byId(s, prev);
@@ -1468,13 +1469,12 @@ window.ScoreKit = (function () {
       else note(s, e.id, 'There was no one to bring back, so you kept your gift.');
     });
     // 7 information
-    const saulSus = t => t.role === 'saul' && s.round <= 2;
-    const side = t => framed[t.id] || saulSus(t) ? 'Mafia' : t.role === 'ananias' ? 'Villagers' : isTraitor(t) ? 'Mafia' : 'Villagers';
+    const side = t => framed[t.id] || susSaul(t, s) ? 'Mafia' : t.role === 'ananias' ? 'Villagers' : isTraitor(t) ? 'Mafia' : 'Villagers';
     al.forEach(p => {
       if (blocked[p.id]) return; const a = act(p.id), t = a.target && byId(s, a.target);
-      if (p.role === 'investigator' && t) { L.push(rn(p) + ' investigated ' + t.name + ' and was told: ' + side(t).toUpperCase() + (framed[t.id] ? ' (framed)' : saulSus(t) ? ' (Saul, before his conversion)' : t.role === 'ananias' ? ' (Ananias in disguise)' : '') + '.'); note(s, p.id, t.name + ' is on the side of the ' + (side(t) === 'Mafia' ? 'MAFIA.' : 'VILLAGERS.')); }
+      if (p.role === 'investigator' && t) { L.push(rn(p) + ' investigated ' + t.name + ' and was told: ' + side(t).toUpperCase() + (framed[t.id] ? ' (framed)' : susSaul(t, s) ? ' (Saul, before his conversion)' : t.role === 'ananias' ? ' (Ananias in disguise)' : '') + '.'); note(s, p.id, t.name + ' is on the side of the ' + (side(t) === 'Mafia' ? 'MAFIA.' : 'VILLAGERS.')); }
       if (p.role === 'nicodemus' && t) { const n = (visits[t.id] || 0); L.push(rn(p) + ' watched ' + t.name + ' and was told: ' + (n > 0 ? 'someone visited.' : 'no one visited.')); note(s, p.id, n > 0 ? 'Someone visited ' + t.name + ' in the night.' : 'No one visited ' + t.name + ' in the night.'); }
-      if (p.role === 'john' && t && !s.used[p.id]) { s.used[p.id] = true; L.push(rn(p) + ' cried out about ' + t.name + ' (' + (isTraitor(t) ? 'a mafia member' : 'not a mafia member') + '). Announced at dawn.'); ev.push({ kind: 'voice', pid: t.id, side: isTraitor(t) ? 'Mafia' : 'Villagers', who: p.name }); }
+      if (p.role === 'john' && t && !s.used[p.id]) { s.used[p.id] = true; L.push(rn(p) + ' cried out about ' + t.name + ' (' + (isTraitor(t) || susSaul(t, s) ? 'a mafia member' : 'not a mafia member') + '). Announced at dawn.'); ev.push({ kind: 'voice', pid: t.id, side: isTraitor(t) || susSaul(t, s) ? 'Mafia' : 'Villagers', who: p.name }); }
     });
     // 6b Ruth chooses whom to follow and joins their side
     al.filter(p => p.role === 'ruth' && p.alive && !s.used[p.id]).forEach(r => {
@@ -1569,7 +1569,7 @@ window.ScoreKit = (function () {
     const live = id => !!id && id !== by && alive(s).some(x => x.id === id);
     if (R.day === 'compare') {
       if (!live(a.a) || !live(a.b) || a.a === a.b) return 'Choose two different players.';
-      const A = byId(s, a.a), B = byId(s, a.b), same = sideOf(A) === sideOf(B);
+      const A = byId(s, a.a), B = byId(s, a.b), same = sideOf(A, s) === sideOf(B, s);
       note(s, by, 'Your test: ' + A.name + ' and ' + B.name + ' are on ' + (same ? 'the SAME side.' : 'DIFFERENT sides.'), true);
       s.dayLog.push({ kind: 'thomas', by, a: a.a, b: a.b, same }); s.dayEvents.push({ kind: 'thomas' }); sys(s, 'Someone has put two players to the test. The verdict is for their ears only.');
     } else if (R.day === 'boost') {
@@ -1580,7 +1580,7 @@ window.ScoreKit = (function () {
     } else if (R.day === 'letter') {
       if (!live(a.target) || !live(a.about) || a.about === a.target) return 'Choose who receives the letter, and a different player it names.';
       const T = byId(s, a.target), W = byId(s, a.about);
-      const claim = R.truth ? sideOf(W) : (String(a.claim || '').toLowerCase() === 'town' ? 'Villagers' : 'Mafia');
+      const claim = R.truth ? sideOf(W, s) : (String(a.claim || '').toLowerCase() === 'town' ? 'Villagers' : 'Mafia');
       deliverLetter(s, by, T, W, claim, R.truth ? 'true' : 'forged');
       note(s, by, R.truth ? 'You sent your prophet’s letter to ' + T.name + ', about ' + W.name + '. It states their true side.' : 'You sent your forged letter to ' + T.name + ', claiming ' + W.name + (claim === 'Villagers' ? ' is a villager.' : ' is a mafia member.'), true);
     }
