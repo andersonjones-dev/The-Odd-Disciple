@@ -507,7 +507,6 @@ h4.sec{font:600 14px var(--sans);letter-spacing:.06em;text-transform:uppercase;c
 .banner{text-align:center;padding:16px;border:1px solid rgba(var(--acr),.4);border-radius:14px;background:rgba(var(--acr),.08);line-height:1.5;margin:8px 0}
 .banner.dead{border-color:var(--ln);background:rgba(255,255,255,.03);color:var(--mu)}
 .dawn{border:1px solid rgba(232,199,128,.5);background:linear-gradient(180deg,rgba(232,199,128,.1),rgba(232,199,128,.02));border-radius:14px;padding:14px 16px;margin-bottom:12px}
-.dawn .how{color:var(--gold);font-weight:600}
 .dawn h4{margin:0 0 6px;font:500 19px var(--disp);color:var(--gold)}
 .dawn ul{margin:0;padding-left:18px;line-height:1.5}
 .privnotes{margin-top:14px;border:1px dashed rgba(var(--acr),.5);border-radius:14px;padding:12px 14px;background:rgba(var(--acr),.05)}
@@ -1446,14 +1445,14 @@ window.ScoreKit = (function () {
       if (victim === s.carry.manna) L.push('Manna from Heaven shielded ' + v.name + ': the attack failed.');
       else if (shelterPrev.indexOf(victim) >= 0) L.push('The Sabbath blessing still covered ' + v.name + ': the attack failed.');
       if (victim === prot) L.push('Rahab’s hiding place held: the attack on ' + v.name + ' failed.'); if (ark.indexOf(victim) >= 0) L.push('Noah’s ark held: the attack on ' + v.name + ' failed.');
-      if (victim === s.carry.manna || shelterPrev.indexOf(victim) >= 0) { ev.push({ kind: 'saved', pid: victim, how: victim === s.carry.manna ? 'manna' : 'sabbath' }); }
-      else if (victim === prot || ark.indexOf(victim) >= 0) { ev.push({ kind: 'saved', pid: victim, how: ark.indexOf(victim) >= 0 && victim !== prot ? 'ark' : 'hidden' }); if (victim === prot) note(s, R.id, 'Your hiding place held: an attack on your protected player failed tonight.'); if (ark.indexOf(victim) >= 0) al.filter(q => q.role === 'noah').forEach(q => note(s, q.id, 'Your ark held: an attack on a sheltered player failed tonight.')); }
+      if (victim === s.carry.manna || shelterPrev.indexOf(victim) >= 0) { }
+      else if (victim === prot || ark.indexOf(victim) >= 0) { if (victim === prot) note(s, R.id, 'Your hiding place held: an attack on your protected player failed tonight.'); if (ark.indexOf(victim) >= 0) al.filter(q => q.role === 'noah').forEach(q => note(s, q.id, 'Your ark held: an attack on a sheltered player failed tonight.')); }
       else if (v.role === 'daniel' && !s.danielHit[v.id]) { s.danielHit[v.id] = true; ev.push({ kind: 'daniel', pid: v.id }); L.push('Daniel survived his first attack.'); }
       else { die(v, 'attack'); L.push(v.name + ' fell.'); }
     } else L.push(sab ? 'The mafia rested.' : 'The mafia attacked no one.');
     s.carry.manna = null;
     // 5 Peter
-    al.filter(p => p.role === 'peter' && !blocked[p.id] && !s.used[p.id] && !sab).forEach(pe => { const t = act(pe.id).target; if (!t) return; s.used[pe.id] = true; visits[t] = (visits[t] || 0) + 1; const tg = byId(s, t); if (isTraitor(tg)) { die(tg, 'sword'); L.push(rn(pe) + ' struck ' + tg.name + ', a mafia member. ' + tg.name + ' fell.'); } else { die(pe, 'sword'); ev[ev.length - 1].backfire = true; L.push(rn(pe) + ' struck ' + tg.name + ', who is not a mafia member. Peter fell instead.'); } });
+    al.filter(p => p.role === 'peter' && !blocked[p.id] && !s.used[p.id] && !sab).forEach(pe => { const t = act(pe.id).target; if (!t) return; s.used[pe.id] = true; visits[t] = (visits[t] || 0) + 1; const tg = byId(s, t); if (isTraitor(tg)) { die(tg, 'sword'); L.push(rn(pe) + ' struck ' + tg.name + ', a mafia member. ' + tg.name + ' fell.'); } else { die(pe, 'sword'); L.push(rn(pe) + ' struck ' + tg.name + ', who is not a mafia member. Peter fell instead.'); } });
     // 6 Elijah (brings back whoever fell before tonight)
     al.filter(p => p.role === 'elijah' && !blocked[p.id] && !s.used[p.id]).forEach(e => {
       if (!act(e.id).use) return; const back = prev && byId(s, prev);
@@ -3891,15 +3890,13 @@ function noteHTML(v) { const ns = (v.me.notes || []).slice().reverse(); return n
 const nwSideW = f => f === 'traitor' || f === 'Mafia' ? 'Mafia' : 'Villagers';
 function annHTML(v) {
   if (!v.announce) return ''; const ev = v.announce.events, F = NWFlavor, r = v.announce.round;
-  const how = e => e.cause === 'sword' ? (e.backfire ? 'Peter struck at someone who was not a mafia member, and the sword turned on him.' : 'Peter’s sword struck them down.') : e.cause === 'attack' ? 'The mafia struck them in the night.' : '';
-  const lines = ev.map((e, i) => { const k = r * 5 + i; return e.kind === 'death' ? F.html('death', { n: e.name, side: nwSideW(e.faction) }, k) + (how(e) ? ` <b class="how">${how(e)}</b>` : '')
-    : e.kind === 'saved' ? `The mafia struck at <b>${esc(e.name)}</b>, but ${({ ark: 'the ark held', hidden: 'a hiding place held', manna: 'manna from heaven shielded them', sabbath: 'the Sabbath blessing covered them' })[e.how] || 'something protected them'}. <b class="how">${esc(e.name)} is alive.</b>`
+  const lines = ev.map((e, i) => { const k = r * 5 + i; return e.kind === 'death' ? F.html('death', { n: e.name, side: nwSideW(e.faction) }, k)
     : e.kind === 'daniel' ? F.html('daniel', { n: e.name }, k)
     : e.kind === 'voice' ? F.html('voice', { n: e.name, who: e.who, side: nwSideW(e.side) }, k)
     : e.kind === 'revived' ? F.html('revived', { n: e.name }, k)
     : e.kind === 'sabbath' ? F.html('sabbath', {}, k)
     : F.html('nathan', { n: e.name, side: nwSideW(e.side) }, k); });
-  if (!ev.length || !ev.some(e => e.kind === 'death' || e.kind === 'daniel' || e.kind === 'revived' || e.kind === 'sabbath' || e.kind === 'saved')) lines.unshift(F.html('quiet', {}, r));
+  if (!ev.length || !ev.some(e => e.kind === 'death' || e.kind === 'daniel' || e.kind === 'revived' || e.kind === 'sabbath')) lines.unshift(F.html('quiet', {}, r));
   return `<div class="dawn"><h4>Day ${r} dawns</h4><ul>${lines.map(l => `<li>${l}</li>`).join('')}</ul></div>${fxHTML(v)}`;
 }
 function fxHTML(v) {
@@ -3936,7 +3933,7 @@ function nightHTML(v) {
     case 'follow': head = ['Follow someone? (once per game)', 'Choose a player. You join their side and win when they win. If a distraction stops you, the chance is lost. Hold back if you are not sure.']; body = targetList(n.targets, v, U.t, 'nwt'); ok = true; break;
     case 'revive': head = ['Bring someone back? (once per game)', n.canUse ? 'You can bring back ' + esc(n.lastDead || 'the last player to fall') + '.' : ''];
       if (!n.canUse) { head = ['Your gift is waiting', 'Your ability can only be used once someone has fallen. There is no one to bring back yet, so rest tonight.']; body = ''; } else body = `<div class="opts"><button class="opt" role="switch" data-act="nwuse" aria-pressed="${!!U.use}" aria-checked="${!!U.use}"><span class="rd"></span><span class="nm">Use my gift tonight</span></button></div>`; ok = true; break;
-    default: head = ['The night is quiet', 'Nothing stirs for you tonight. Think about who you trust, or choose someone you suspect and then rest.']; body = targetList(n.targets, v, U.t, 'nwt'); ok = true;
+    default: head = ['The night is quiet', 'You have no power tonight. Tapping a name below does nothing: it only keeps every screen looking the same, so no one can tell who has a power. Pick anyone (or no one), then rest.']; body = targetList(n.targets, v, U.t, 'nwt'); ok = true;
   }
   const label = (n.kind === 'revive' && !n.canUse) ? 'Rest until morning' : ((n.once && n.kind !== 'none' && !U.t && !U.use && n.kind !== 'revive') || (n.aux === 'mute' && !U.a && false)) ? 'Hold back tonight' : 'Confirm';
   return `<h3 class="ph">${head[0]}</h3><p class="sub">${head[1]}</p>${body}${act(n.kind === 'none' ? 'Rest until morning' : label, !ok)}${noteHTML(v)}`;
