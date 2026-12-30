@@ -474,6 +474,13 @@ textarea{width:100%;box-sizing:border-box;background:rgba(10,26,48,.7);border:1p
 .plist{display:flex;flex-direction:column;gap:6px}
 .pl{display:flex;align-items:center;gap:10px;min-height:42px;padding:4px 10px;border:1px solid var(--ln);border-radius:12px;background:rgba(10,26,48,.55)}
 .pl.off{opacity:.55}
+.votedock{position:sticky;bottom:0;z-index:5;padding:14px 0 6px;margin-top:6px;background:linear-gradient(180deg,rgba(5,9,18,0),rgba(5,9,18,.94) 32%)}
+.ackbtn{margin:12px 0 14px}
+.ackbtn.ready:not([disabled]){animation:ackpulse 1.5s ease-in-out infinite}
+@keyframes ackpulse{0%,100%{box-shadow:0 0 0 0 rgba(56,213,255,.55)}50%{box-shadow:0 0 0 9px rgba(56,213,255,0)}}
+@media (prefers-reduced-motion:reduce){.ackbtn.ready:not([disabled]){animation:none}}
+.opt.skipopt{margin-top:6px;border-style:dashed}
+.opt.skipopt small{opacity:.7;font-weight:400}
 .pl.mf{border-color:#ff3b4e;background:rgba(255,59,78,.2);box-shadow:0 0 0 1px rgba(255,59,78,.55),0 0 18px rgba(255,59,78,.5);opacity:1}
 .pl.mf .nm{color:#ffd3d8;font-weight:700}.pl.mf small{color:#ffb3bb}
 .pl .mfb{font-size:11px;letter-spacing:.12em;color:#fff;background:#e0283c;border-radius:6px;padding:2px 7px;margin-left:2px}
@@ -500,6 +507,7 @@ h4.sec{font:600 14px var(--sans);letter-spacing:.06em;text-transform:uppercase;c
 .banner{text-align:center;padding:16px;border:1px solid rgba(var(--acr),.4);border-radius:14px;background:rgba(var(--acr),.08);line-height:1.5;margin:8px 0}
 .banner.dead{border-color:var(--ln);background:rgba(255,255,255,.03);color:var(--mu)}
 .dawn{border:1px solid rgba(232,199,128,.5);background:linear-gradient(180deg,rgba(232,199,128,.1),rgba(232,199,128,.02));border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.dawn .how{color:var(--gold);font-weight:600}
 .dawn h4{margin:0 0 6px;font:500 19px var(--disp);color:var(--gold)}
 .dawn ul{margin:0;padding-left:18px;line-height:1.5}
 .privnotes{margin-top:14px;border:1px dashed rgba(var(--acr),.5);border-radius:14px;padding:12px 14px;background:rgba(var(--acr),.05)}
@@ -1438,14 +1446,14 @@ window.ScoreKit = (function () {
       if (victim === s.carry.manna) L.push('Manna from Heaven shielded ' + v.name + ': the attack failed.');
       else if (shelterPrev.indexOf(victim) >= 0) L.push('The Sabbath blessing still covered ' + v.name + ': the attack failed.');
       if (victim === prot) L.push('Rahab’s hiding place held: the attack on ' + v.name + ' failed.'); if (ark.indexOf(victim) >= 0) L.push('Noah’s ark held: the attack on ' + v.name + ' failed.');
-      if (victim === s.carry.manna || shelterPrev.indexOf(victim) >= 0) { /* shielded by manna or a Sabbath blessing */ }
-      else if (victim === prot || ark.indexOf(victim) >= 0) { if (victim === prot) note(s, R.id, 'Your hiding place held: an attack on your protected player failed tonight.'); if (ark.indexOf(victim) >= 0) al.filter(q => q.role === 'noah').forEach(q => note(s, q.id, 'Your ark held: an attack on a sheltered player failed tonight.')); }
+      if (victim === s.carry.manna || shelterPrev.indexOf(victim) >= 0) { ev.push({ kind: 'saved', pid: victim, how: victim === s.carry.manna ? 'manna' : 'sabbath' }); }
+      else if (victim === prot || ark.indexOf(victim) >= 0) { ev.push({ kind: 'saved', pid: victim, how: ark.indexOf(victim) >= 0 && victim !== prot ? 'ark' : 'hidden' }); if (victim === prot) note(s, R.id, 'Your hiding place held: an attack on your protected player failed tonight.'); if (ark.indexOf(victim) >= 0) al.filter(q => q.role === 'noah').forEach(q => note(s, q.id, 'Your ark held: an attack on a sheltered player failed tonight.')); }
       else if (v.role === 'daniel' && !s.danielHit[v.id]) { s.danielHit[v.id] = true; ev.push({ kind: 'daniel', pid: v.id }); L.push('Daniel survived his first attack.'); }
       else { die(v, 'attack'); L.push(v.name + ' fell.'); }
     } else L.push(sab ? 'The mafia rested.' : 'The mafia attacked no one.');
     s.carry.manna = null;
     // 5 Peter
-    al.filter(p => p.role === 'peter' && !blocked[p.id] && !s.used[p.id] && !sab).forEach(pe => { const t = act(pe.id).target; if (!t) return; s.used[pe.id] = true; visits[t] = (visits[t] || 0) + 1; const tg = byId(s, t); if (isTraitor(tg)) { die(tg, 'sword'); L.push(rn(pe) + ' struck ' + tg.name + ', a mafia member. ' + tg.name + ' fell.'); } else { die(pe, 'sword'); L.push(rn(pe) + ' struck ' + tg.name + ', who is not a mafia member. Peter fell instead.'); } });
+    al.filter(p => p.role === 'peter' && !blocked[p.id] && !s.used[p.id] && !sab).forEach(pe => { const t = act(pe.id).target; if (!t) return; s.used[pe.id] = true; visits[t] = (visits[t] || 0) + 1; const tg = byId(s, t); if (isTraitor(tg)) { die(tg, 'sword'); L.push(rn(pe) + ' struck ' + tg.name + ', a mafia member. ' + tg.name + ' fell.'); } else { die(pe, 'sword'); ev[ev.length - 1].backfire = true; L.push(rn(pe) + ' struck ' + tg.name + ', who is not a mafia member. Peter fell instead.'); } });
     // 6 Elijah (brings back whoever fell before tonight)
     al.filter(p => p.role === 'elijah' && !blocked[p.id] && !s.used[p.id]).forEach(e => {
       if (!act(e.id).use) return; const back = prev && byId(s, prev);
@@ -1537,7 +1545,7 @@ window.ScoreKit = (function () {
       sys(s, p.name + ' is out. They were on the side of the ' + (res.faction === 'traitor' ? 'Mafia' : 'Villagers') + '.');
       if (res.samson) sys(s, 'Samson’s last stand takes down ' + byId(s, res.samson).name + '.');
       if (res.samsonPending) sys(s, 'Samson has fallen, and takes his revenge.');
-    } else sys(s, abstained ? 'The villagers held back: ' + abstain + ' abstained, as many as named anyone. No one is out.' : jubilee ? 'Year of Jubilee: no one had more than half the villagers against them. No one is out.' : tie ? 'The vote was tied. No one is out.' : 'No one was voted out.');
+    } else sys(s, abstained ? 'The villagers skipped the vote: ' + abstain + ' chose to skip, as many as named anyone. No one is out.' : jubilee ? 'Year of Jubilee: no one had more than half the villagers against them. No one is out.' : tie ? 'The vote was tied. No one is out.' : 'No one was voted out.');
     const w = winCheck(s); if (w && !res.samsonPending) end(s, w);
   }
 
@@ -2426,7 +2434,8 @@ window.ScoreKit = (function () {
       case 'START': { if (!host) return err('Only the host can start.'); if (s.phase !== 'lobby') return err('Already started.'); const e = validate(s); if (e.length) return err(e[0]); if (s.board.over) s.board = ScoreKit.board(); startRound(s, now); return ok(); }
       case 'ENDSCORE': { if (!host || s.phase !== 'ended') return err('Not now.'); if (s.cfg.score.on && !s.board.over) ScoreKit.finish(s.board); return ok(); }
       case 'ANSWER': {
-        if (s.phase !== 'answer' || !me || me.left) return err('You can’t answer now.'); if (s.answers[by] != null) return err('Your answer is already locked in.');
+        if (!me || me.left) return err('You can’t answer now.'); if (s.answers[by] != null) return ok();   // tapped twice: already locked in, nothing to complain about
+        if (s.phase !== 'answer') return err('Time was up before your answer arrived.');
         let text;
         if (s.deal.type === 'player') { const t = byId(s, a.target); if (!t || t.left) return err('Pick one of the players.'); text = t.name; }
         else { text = cleanText(a.text); if (!text) return err('Type an answer first.'); }
@@ -2437,7 +2446,7 @@ window.ScoreKit = (function () {
         advance(s, now); return ok();
       }
       case 'VOTE': {
-        if (s.phase !== 'vote' || !me || me.left) return err('You can’t vote now.'); const t = byId(s, a.target); if (!t || t.left || t.id === by) return err('Pick another player.');
+        if (!me || me.left) return err('You can’t vote now.'); if (s.phase !== 'vote') return s.votes[by] ? ok() : err('Voting has closed.'); const t = byId(s, a.target); if (!t || t.left || t.id === by) return err('Pick another player.');
         s.votes[by] = a.target; if (act(s).every(p => s.votes[p.id])) resolveVote(s, now); return ok();
       }
       case 'GUESS': {
@@ -2445,7 +2454,9 @@ window.ScoreKit = (function () {
         s.guessPick = +a.id; finalize(s); return ok();
       }
       case 'TICK': {
-        if (!s.deadline || now < s.deadline) return ok(); advance(s, now); return ok();
+        if (!s.deadline || now < s.deadline) return ok();
+        if ((s.phase === 'answer' || s.phase === 'vote') && now < s.deadline + 2500) return ok();   // a short grace so a lock-in sent on the last second still arrives
+        advance(s, now); return ok();
       }
       case 'FORCE': { if (!host) return err('Only the host can do that.'); if (s.phase === 'lobby' || s.phase === 'ended') return err('Not now.'); advance(s, now); return ok(); }
       case 'LEAVE': {
@@ -3387,7 +3398,7 @@ function holdOpen(el) {
     void el.offsetWidth;
   } else $('.holdbody', el).innerHTML = HOLD.html;
   el.classList.add('open'); el.setAttribute('aria-pressed', 'true');
-  if (!A.U.seen) { A.U.seen = true; fx('reveal'); $$('[data-need-seen]', stage).forEach(b => { b.disabled = false; b.removeAttribute('data-need-seen'); }); }
+  if (!A.U.seen) { A.U.seen = true; fx('reveal'); $$('[data-need-seen]', stage).forEach(b => { b.disabled = false; b.removeAttribute('data-need-seen'); b.classList.add('ready'); }); }
 }
 function holdClose() {
   $$('[data-hold].open', stage).forEach(el => {
@@ -3785,7 +3796,7 @@ async function nwJoin(code, name, resumeId) {
     let done = false; const fin = ok => { if (!done) { done = true; res(ok); } };
     NWS.tr = tp.join(code, NWS.id, m => {
       if (m.kind === 'view') { NWS.view = m.view; NWS.game = m.view.game || 'nw'; NWS.offset = m.now - Date.now(); nwSave(); if (!done) fin(true); else nwRefresh(); }
-      else if (m.kind === 'err') { if (!done) { fin(false); nwShutdown(); toast(m.text); } else toast(m.text); }
+      else if (m.kind === 'err') { if (!done) { fin(false); nwShutdown(); toast(m.text); } else { joUnpend(); toast(m.text); } }
       else if (m.kind === 'closed') { NWS.closed = true; NWS.view = null; if (A.screen === 'nw' || A.screen === 'jo') { A.dlg = null; A.sheet = null; toast('The host closed the room.'); nwShutdown(); nwClear(); go('games', null, 'back'); } }
     });
     NWS.tr.send({ kind: 'hello', name });
@@ -3880,13 +3891,15 @@ function noteHTML(v) { const ns = (v.me.notes || []).slice().reverse(); return n
 const nwSideW = f => f === 'traitor' || f === 'Mafia' ? 'Mafia' : 'Villagers';
 function annHTML(v) {
   if (!v.announce) return ''; const ev = v.announce.events, F = NWFlavor, r = v.announce.round;
-  const lines = ev.map((e, i) => { const k = r * 5 + i; return e.kind === 'death' ? F.html('death', { n: e.name, side: nwSideW(e.faction) }, k)
+  const how = e => e.cause === 'sword' ? (e.backfire ? 'Peter struck at someone who was not a mafia member, and the sword turned on him.' : 'Peter’s sword struck them down.') : e.cause === 'attack' ? 'The mafia struck them in the night.' : '';
+  const lines = ev.map((e, i) => { const k = r * 5 + i; return e.kind === 'death' ? F.html('death', { n: e.name, side: nwSideW(e.faction) }, k) + (how(e) ? ` <b class="how">${how(e)}</b>` : '')
+    : e.kind === 'saved' ? `The mafia struck at <b>${esc(e.name)}</b>, but ${({ ark: 'the ark held', hidden: 'a hiding place held', manna: 'manna from heaven shielded them', sabbath: 'the Sabbath blessing covered them' })[e.how] || 'something protected them'}. <b class="how">${esc(e.name)} is alive.</b>`
     : e.kind === 'daniel' ? F.html('daniel', { n: e.name }, k)
     : e.kind === 'voice' ? F.html('voice', { n: e.name, who: e.who, side: nwSideW(e.side) }, k)
     : e.kind === 'revived' ? F.html('revived', { n: e.name }, k)
     : e.kind === 'sabbath' ? F.html('sabbath', {}, k)
     : F.html('nathan', { n: e.name, side: nwSideW(e.side) }, k); });
-  if (!ev.length || !ev.some(e => e.kind === 'death' || e.kind === 'daniel' || e.kind === 'revived' || e.kind === 'sabbath')) lines.unshift(F.html('quiet', {}, r));
+  if (!ev.length || !ev.some(e => e.kind === 'death' || e.kind === 'daniel' || e.kind === 'revived' || e.kind === 'sabbath' || e.kind === 'saved')) lines.unshift(F.html('quiet', {}, r));
   return `<div class="dawn"><h4>Day ${r} dawns</h4><ul>${lines.map(l => `<li>${l}</li>`).join('')}</ul></div>${fxHTML(v)}`;
 }
 function fxHTML(v) {
@@ -3921,30 +3934,30 @@ function nightHTML(v) {
     case 'proclaim': head = ['Cry out in the wilderness? (once per game)', 'At dawn everyone hears whether your chosen player is a mafia member. Your name is given, and disguises cannot fool you. Hold back if you are not sure.']; body = targetList(n.targets, v, U.t, 'nwt'); ok = true; break;
     case 'reveal': head = ['Name a player’s side? (once per game)', 'At dawn the villagers hear whether they are Villager or Mafia. Your name is not given.']; body = targetList(n.targets, v, U.t, 'nwt'); ok = true; break;
     case 'follow': head = ['Follow someone? (once per game)', 'Choose a player. You join their side and win when they win. If a distraction stops you, the chance is lost. Hold back if you are not sure.']; body = targetList(n.targets, v, U.t, 'nwt'); ok = true; break;
-    case 'revive': head = ['Bring someone back? (once per game)', n.canUse ? 'You can bring back ' + esc(n.lastDead || 'the last player to fall') + '.' : 'No one has fallen yet.']; body = `<div class="opts"><button class="opt" role="switch" data-act="nwuse" aria-pressed="${!!U.use}" aria-checked="${!!U.use}" ${n.canUse ? '' : 'disabled'}><span class="rd"></span><span class="nm">Use my gift tonight</span></button></div>`; ok = true; break;
+    case 'revive': head = ['Bring someone back? (once per game)', n.canUse ? 'You can bring back ' + esc(n.lastDead || 'the last player to fall') + '.' : ''];
+      if (!n.canUse) { head = ['Your gift is waiting', 'Your ability can only be used once someone has fallen. There is no one to bring back yet, so rest tonight.']; body = ''; } else body = `<div class="opts"><button class="opt" role="switch" data-act="nwuse" aria-pressed="${!!U.use}" aria-checked="${!!U.use}"><span class="rd"></span><span class="nm">Use my gift tonight</span></button></div>`; ok = true; break;
     default: head = ['The night is quiet', 'Nothing stirs for you tonight. Think about who you trust, or choose someone you suspect and then rest.']; body = targetList(n.targets, v, U.t, 'nwt'); ok = true;
   }
-  const label = ((n.once && n.kind !== 'none' && !U.t && !U.use && n.kind !== 'revive') || (n.aux === 'mute' && !U.a && false)) ? 'Hold back tonight' : 'Confirm';
+  const label = (n.kind === 'revive' && !n.canUse) ? 'Rest until morning' : ((n.once && n.kind !== 'none' && !U.t && !U.use && n.kind !== 'revive') || (n.aux === 'mute' && !U.a && false)) ? 'Hold back tonight' : 'Confirm';
   return `<h3 class="ph">${head[0]}</h3><p class="sub">${head[1]}</p>${body}${act(n.kind === 'none' ? 'Rest until morning' : label, !ok)}${noteHTML(v)}`;
 }
 function voteHTML(v) {
   if (!v.me.alive) return `<div class="banner dead">You have fallen. Watch the vote from beyond.</div><p class="sub" style="text-align:center">${v.vote.done} of ${v.vote.total} have voted.</p>`;
   const others = v.players.filter(p => p.alive && !p.me).map(p => p.id), mine = A.U.vt || v.vote.mine;
-  return `${v.vote.redo ? `<div class="banner">${NWFlavor.html('decree', {}, v.round)}</div>` : ''}<h3 class="ph">Who is a mafia member?</h3><p class="sub">Vote for the player you suspect. Only the totals are shown. You can change your vote until everyone is done.</p>
- ${targetList(others, v, mine && mine !== 'abstain' ? mine : null, 'nwvt')}
- <button class="btn sec" style="margin-top:8px" data-act="nwvt" data-id="abstain" aria-pressed="${mine === 'abstain'}">Abstain</button>
- <button class="btn pri" data-act="nwvote" style="margin-top:12px" ${mine ? '' : 'disabled'}>${v.vote.mine ? 'Update my vote' : 'Cast my vote'}</button><p class="sub" style="text-align:center;margin-top:10px"><b>${v.vote.done} of ${v.vote.total}</b> have voted</p>`;
+  return `${v.vote.redo ? `<div class="banner">${NWFlavor.html('decree', {}, v.round)}</div>` : ''}<h3 class="ph">Who is a mafia member?</h3><p class="sub">Pick the player you suspect, or choose Skip vote at the bottom. Then tap the button to lock it in. Only the totals are shown. You can change it until everyone is done.</p>
+ <div class="opts" role="radiogroup">${others.map(id => { const q = v.players.find(x => x.id === id); return `<button class="opt" role="radio" data-act="nwvt" data-id="${id}" aria-checked="${mine === id}" aria-pressed="${mine === id}"><span class="rd"></span><span class="nm">${esc(q.name)}</span></button>`; }).join('')}<button class="opt skipopt" role="radio" data-act="nwvt" data-id="abstain" aria-checked="${mine === 'abstain'}" aria-pressed="${mine === 'abstain'}"><span class="rd"></span><span class="nm">Skip vote <small>(no one)</small></span></button></div>
+ <div class="votedock"><button class="btn pri" data-act="nwvote" ${mine ? '' : 'disabled'}>${v.vote.mine ? 'Update my vote' : 'Lock in my vote'}</button><p class="sub" style="text-align:center;margin:8px 0 0"><b>${v.vote.done} of ${v.vote.total}</b> have voted</p></div>`;
 }
 function resultText(v, r) {
   const F = NWFlavor, k = v.round;
   if (r.spared) return F.html(r.released ? 'released' : 'spared', { n: r.name }, k);
   if (r.eliminated) return `${F.html('out', { n: r.name }, k)}<br>They were on the side of the <b>${sideName(r.faction)}</b>.` + (r.samsonName ? `<br><br>${F.html('samson', { n: r.samsonName }, k)}` : '');
-  if (r.abstained) return 'The villagers held back: ' + r.abstain + ' abstained, as many as named anyone. No one is out.';
+  if (r.abstained) return 'The villagers skipped the vote: ' + r.abstain + ' chose to skip, as many as named anyone. No one is out.';
   return F.html(r.jubilee ? 'jubilee' : r.tie ? 'tie' : 'none', {}, k);
 }
 function resultHTML(v) {
   const r = v.result, sp = '';
-  const tl = r.hideTally ? '<div class="nwtally"><div><span>The count is hidden in the smoke…</span></div></div>' : `<div class="nwtally">${r.tallyNames.length ? r.tallyNames.map(t => `<div><span>${esc(t.name)}</span><b>${t.n}</b></div>`).join('') : '<div><span>Nobody was chosen</span></div>'}${r.abstain ? `<div><span>Abstained</span><b>${r.abstain}</b></div>` : ''}</div>`;
+  const tl = r.hideTally ? '<div class="nwtally"><div><span>The count is hidden in the smoke…</span></div></div>' : `<div class="nwtally">${r.tallyNames.length ? r.tallyNames.map(t => `<div><span>${esc(t.name)}</span><b>${t.n}</b></div>`).join('') : '<div><span>Nobody was chosen</span></div>'}${r.abstain ? `<div><span>Skipped vote</span><b>${r.abstain}</b></div>` : ''}</div>`;
   return `<h3 class="ph">The vote</h3>${tl}
  <div class="banner">${resultText(v, r)}</div>
  ${sp}${v.isHost ? '<button class="btn pri" data-act="nwcontinue" style="margin-top:12px">Continue to night</button>' : '<p class="sub" style="text-align:center">The next night begins shortly.</p>'}`;
@@ -3954,7 +3967,7 @@ function nwMain(v) {
   switch (v.phase) {
     case 'lobby': return lobbyHTML(v);
     case 'roles': return `<h3 class="ph">Your secret role</h3><p class="sub">Press and hold to look. Let go to hide it again. You can look again any time with the ? button at the top.</p>
-   ${tarotBox(v)}<button class="btn pri" data-act="nwack" ${needSeen()} ${v.players.find(p => p.me).acked ? 'disabled' : ''}>${v.players.find(p => p.me).acked ? 'Waiting for the others…' : 'I’ve seen it'}</button><p class="sub" style="text-align:center;margin-top:8px"><span data-rd>${v.rolesDone}</span> of ${v.players.length} ready</p>`;
+   <button class="btn pri ackbtn ${A.U.seen ? 'ready' : ''}" data-act="nwack" ${needSeen()} ${v.players.find(p => p.me).acked ? 'disabled' : ''}>${v.players.find(p => p.me).acked ? 'Waiting for the others…' : 'I’ve seen it'}</button>${tarotBox(v)}<p class="sub" style="text-align:center;margin-top:8px"><span data-rd>${v.rolesDone}</span> of ${v.players.length} ready</p>`;
     case 'night': return nightHTML(v);
     case 'day': return `${annHTML(v)}${dayEventsHTML(v)}${dayPowerHTML(v)}${noteHTML(v)}${me.alive ? `<p class="sub" style="margin-top:12px">Talk it over in the <b>Chat</b> tab. The vote begins when everyone is ready, or when the timer ends.</p>
    <button class="btn sec" data-act="nwready" aria-pressed="${!!v.players.find(p => p.me).ready}">${v.players.find(p => p.me).ready ? 'Ready to vote ✓ (tap to undo)' : 'I’m ready to vote'}</button><p class="sub" style="text-align:center;margin:6px 0">${v.readyCount} of ${v.players.filter(p => p.alive).length} ready</p>` : '<div class="banner dead">You have fallen. Watch, and whisper with the other fallen in Chat.</div>'}
@@ -4436,6 +4449,11 @@ function joTick() {
   const r = $('[data-ring]', e); if (r) { const tot = +r.dataset.tot || 1; $('.tv', r).style.strokeDashoffset = v.deadline ? (2 * Math.PI * 96 * (1 - Math.min(1, left / tot))).toFixed(1) : 0; r.classList.toggle('low', !!v.deadline && left <= 10); }
   const bar = $('[data-jbar]', e); if (bar) bar.textContent = v.deadline && v.phase !== 'lobby' && v.phase !== 'reveal' ? fmt(left) : '';
   if (v.phase === 'answer' && v.deadline && left > 0 && left <= 5 && A.U.jl !== left) { A.U.jl = left; fx('tap'); }
+  // time is nearly up and an answer is typed or picked but not locked in: send it for them, so it is not lost
+  if (v.phase === 'answer' && v.deadline && !v.me.locked && left <= 1 && A.U.auto !== v.round) {
+    const U = A.U, can = v.type === 'bible' ? !!(U.draft || '').trim() : !!U.sel;
+    if (can) { A.U.auto = v.round; nwSend(v.type === 'player' ? { type: 'ANSWER', target: U.sel } : { type: 'ANSWER', text: U.draft || '' }); }
+  }
 }
 function joRunReveal(v) {
   if (A.U.rrun === v.round) return; A.U.rrun = v.round; A.U.rstage = 0; const set = k => { A.U.rstage = k; const f = $('.jfin', cur() || document); if (f) f.dataset.stage = k; const s = cur(); if (s && k === 2) fx('heavy'); if (k === 3) fx(v.caught ? 'success' : 'warn'); };
@@ -4454,6 +4472,11 @@ function joRefresh() {
 }
 function joAfter() { const v = jdv(); A.U.josig = ''; A.U.jph = v ? v.phase : null; onTick = joTick; startTimer(); joRefresh(); }
 function joInput(e) { A.U.draft = e.target.value; const b = $('[data-act=joans]', stage); if (b) b.disabled = !A.U.draft.trim(); }
+function joPend(b, txt) {   // instant feedback after a lock-in tap, so nobody taps again and again
+  if (!b) return; b.disabled = true; b.dataset.pend = '1'; b._lbl = b.textContent; b.textContent = txt;
+  clearTimeout(b._pt); b._pt = setTimeout(() => { if (b.isConnected && b.dataset.pend) { joUnpend(); toast('That did not go through. Tap again.'); } }, 5000);
+}
+function joUnpend() { $$('[data-pend]', stage).forEach(b => { clearTimeout(b._pt); b.removeAttribute('data-pend'); if (b._lbl) b.textContent = b._lbl; b.disabled = false; }); }
 function joAct(a, b) {
   const v = jdv(), U = A.U, id = b.dataset.id;
   switch (a) {
@@ -4462,13 +4485,13 @@ function joAct(a, b) {
     case 'josct': case 'joscp': case 'joscs': case 'josce': return nwSend({ type: 'CONFIG', patch: { score: scPatch(a.slice(2), b, v.cfg.score) } });
     case 'joendscore': return nwSend({ type: 'ENDSCORE' });
     case 'josel': U.sel = id; $$('.opt', cur()).forEach(x => { const on = x.dataset.id === id; x.setAttribute('aria-pressed', on); x.setAttribute('aria-checked', on); }); { const l = $('[data-act=joans]', cur()); if (l) l.disabled = false; } return;
-    case 'joans': return nwSend(v.type === 'player' ? { type: 'ANSWER', target: U.sel } : { type: 'ANSWER', text: U.draft || '' });
+    case 'joans': { if (b.dataset.pend) return; const r = nwSend(v.type === 'player' ? { type: 'ANSWER', target: U.sel } : { type: 'ANSWER', text: U.draft || '' }); if (r) joPend(b, 'Locking in…'); return r; }
     case 'joadv': return nwSend({ type: 'ADVANCE' });
     case 'joflip': { U.flip = !U.flip; const s = $('.slate', cur()); if (s) { s.classList.toggle('flip', U.flip); fx(U.flip ? 'reveal' : 'tap'); const h = $('.jhint', cur()); if (h) h.textContent = U.flip ? 'Hold your phone up so everyone can read it. Look at everyone else’s too.' : 'When the moderator says go, tap the slate and turn it around.'; } return; }
     case 'jovs': U.vt = id; $$('.opt', cur()).forEach(x => { const on = x.dataset.id === id; x.setAttribute('aria-pressed', on); x.setAttribute('aria-checked', on); }); { const l = $('[data-act=jovote]', cur()); if (l) l.disabled = false; } return;
-    case 'jovote': return nwSend({ type: 'VOTE', target: U.vt || (v.me && v.me.vote) });
+    case 'jovote': { if (b.dataset.pend) return; const r = nwSend({ type: 'VOTE', target: U.vt || (v.me && v.me.vote) }); if (r) joPend(b, 'Sending…'); return r; }
     case 'jogs': U.gs = +id; $$('.opt', cur()).forEach(x => { const on = +x.dataset.id === U.gs; x.setAttribute('aria-pressed', on); x.setAttribute('aria-checked', on); }); { const l = $('[data-act=jogo]', cur()); if (l) l.disabled = false; } return;
-    case 'jogo': return nwSend({ type: 'GUESS', id: U.gs });
+    case 'jogo': { if (b.dataset.pend) return; const r = nwSend({ type: 'GUESS', id: U.gs }); if (r) joPend(b, 'Sending…'); return r; }
     case 'joagain': return nwSend({ type: 'AGAIN' });
   }
 }
@@ -4589,7 +4612,7 @@ function plMain(v) {
   switch (v.phase) {
     case 'lobby': return lobbyHTML(v);
     case 'roles': return `<h3 class="ph">Your secret role</h3><p class="sub">Press and hold to look. Let go to hide it again. You can look again any time with the ? button at the top.</p>
-   ${tarotBox(v)}<button class="btn pri" data-act="nwack" ${needSeen()} ${v.players.find(p => p.me).acked ? 'disabled' : ''}>${v.players.find(p => p.me).acked ? 'Eyes closed. Waiting for the others…' : 'I’ve seen it'}</button><p class="sub" style="text-align:center;margin-top:8px"><span data-rd>${v.rolesDone}</span> of ${v.players.length} ready</p>`;
+   <button class="btn pri ackbtn ${A.U.seen ? 'ready' : ''}" data-act="nwack" ${needSeen()} ${v.players.find(p => p.me).acked ? 'disabled' : ''}>${v.players.find(p => p.me).acked ? 'Eyes closed. Waiting for the others…' : 'I’ve seen it'}</button>${tarotBox(v)}<p class="sub" style="text-align:center;margin-top:8px"><span data-rd>${v.rolesDone}</span> of ${v.players.length} ready</p>`;
     case 'night': {
       if (v.win && winLive(v, now)) return plWindow(v, now);
       if (!MDW() && !isMod(v)) { /* windows off: powers are used on the phone at any time during the night */ }
@@ -4604,7 +4627,7 @@ function plMain(v) {
       return `<div class="daycalm"><h3 class="ph">Day ${v.round}</h3><p class="sub">${me.alive ? (noWin ? 'Talk it out, face to face. Use your power below whenever you like.' : 'Talk it out, face to face. Keep your phone away unless the moderator calls for phones.') : 'You have fallen. Watch and listen from beyond.'}</p></div>${annHTML(v)}${pubHTML(v)}${own}${pw}`;
     }
     case 'vote': return `<h3 class="ph">The Vote</h3>${v.vote && v.vote.redo ? `<div class="banner">${NWFlavor.html('decree', {}, v.round)}</div>` : ''}<div class="banner">${me.alive ? 'When the moderator says go, <b>point</b> at the player you suspect. Keep your phone away.' : 'You have fallen. Watch the vote from beyond.'}</div><p class="hint" style="text-align:center">The moderator counts the hands.</p>`;
-    case 'result': { const r = v.result; const tl = r.hideTally ? '<div class="nwtally"><div><span>The count is hidden in the smoke…</span></div></div>' : `<div class="nwtally">${r.tallyNames.length ? r.tallyNames.map(t => `<div><span>${esc(t.name)}</span><b>${t.n}</b></div>`).join('') : '<div><span>Nobody was chosen</span></div>'}${r.abstain ? `<div><span>Abstained</span><b>${r.abstain}</b></div>` : ''}</div>`; return `<h3 class="ph">The vote</h3>${tl}<div class="banner">${resultText(v, r)}</div><p class="sub" style="text-align:center">The next night begins soon.</p>`; }
+    case 'result': { const r = v.result; const tl = r.hideTally ? '<div class="nwtally"><div><span>The count is hidden in the smoke…</span></div></div>' : `<div class="nwtally">${r.tallyNames.length ? r.tallyNames.map(t => `<div><span>${esc(t.name)}</span><b>${t.n}</b></div>`).join('') : '<div><span>Nobody was chosen</span></div>'}${r.abstain ? `<div><span>Skipped vote</span><b>${r.abstain}</b></div>` : ''}</div>`; return `<h3 class="ph">The vote</h3>${tl}<div class="banner">${resultText(v, r)}</div><p class="sub" style="text-align:center">The next night begins soon.</p>`; }
     case 'ended': return endedHTML(v);
   }
   return '';
@@ -4746,7 +4769,7 @@ function modVote(v) {
   const rows = alive.map(p => {
     const silenced = p.name === mutedName, x = U.mv[p.id] || '', extra = (deb(p.id) ? 1 : 0) + (p.bonus || 0);
     const badge = extra && !silenced ? `<span class="x2">×${1 + extra}</span>` : '', conf = deb(p.id) && x && !silenced ? `<div class="dconf">${esc(p.name)}’s vote counts twice ✓</div>` : '';
-    return `<div class="vrow"><div class="vn"><b>${esc(p.name)}</b> ${badge}${silenced ? '<small> silenced</small>' : ''}</div><select data-vsel="${p.id}" aria-label="${esc(p.name)} voted for"><option value="">Tap to mark</option><option value="abstain" ${x === 'abstain' ? 'selected' : ''}>Abstain / no one</option>${alive.filter(o => o.id !== p.id).map(o => `<option value="${o.id}" ${x === o.id ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select>${conf}</div>`;
+    return `<div class="vrow"><div class="vn"><b>${esc(p.name)}</b> ${badge}${silenced ? '<small> silenced</small>' : ''}</div><select data-vsel="${p.id}" aria-label="${esc(p.name)} voted for"><option value="">Tap to mark</option><option value="abstain" ${x === 'abstain' ? 'selected' : ''}>Skip vote (no one)</option>${alive.filter(o => o.id !== p.id).map(o => `<option value="${o.id}" ${x === o.id ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select>${conf}</div>`;
   }).join('');
   const need = alive.filter(p => p.name !== mutedName), ready = need.every(p => U.mv[p.id]);
   return `<div class="script"><small>Say aloud</small>${v.vote && v.vote.redo ? 'The first vote is void. Vote again. ' : ''}Vote now. On three, everyone points at the player they suspect.</div>
@@ -4760,7 +4783,7 @@ function tallyNote(v, t) {   // "(incl. Ruth ×2)"
 }
 function modResult(v) {
   const r = v.result, F = NWFlavor, pend = r.samsonPendingNames || [];
-  const tl = `<div class="nwtally">${r.tallyNames.length ? r.tallyNames.map(t => `<div><span>${esc(t.name)}${tallyNote(v, t)}</span><b>${t.n}</b></div>`).join('') : '<div><span>Nobody was chosen</span></div>'}${r.abstain ? `<div><span>Abstained</span><b>${r.abstain}</b></div>` : ''}</div>`;
+  const tl = `<div class="nwtally">${r.tallyNames.length ? r.tallyNames.map(t => `<div><span>${esc(t.name)}${tallyNote(v, t)}</span><b>${t.n}</b></div>`).join('') : '<div><span>Nobody was chosen</span></div>'}${r.abstain ? `<div><span>Skipped vote</span><b>${r.abstain}</b></div>` : ''}</div>`;
   return `<h3 class="ph">The vote</h3>${r.hideTally ? '<div class="banner">Pillar of Fire: do not say the counts aloud.</div>' : ''}${tl}<div class="script"><small>Read aloud</small>${resultText(v, r)}</div>
  ${pend.length ? `<div class="privnotes"><h4>Samson’s last stand</h4><p>Samson takes one player who voted against him down with him. Ask who he points at, and tap them.</p><div class="opts">${pend.map(x => `<button class="opt" data-act="mdsamson" data-id="${x.id}"><span class="rd"></span><span class="nm">${esc(x.name)}</span></button>`).join('')}</div></div>` : ''}
  ${r.sparedBy ? '<p class="hint">Esther’s plea fired. It is public; their side stays hidden.</p>' : r.released ? '<p class="hint">Barabbas is released. It is public; their side stays hidden.</p>' : ''}${mdBtn('nwcontinue', v.winner ? 'See the result' : 'Continue to night', pend.length ? 'disabled' : '')}`;
