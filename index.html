@@ -274,6 +274,7 @@ select option{background:#0a1a30;color:#e8f1fa}
 .seg{display:flex;background:rgba(10,26,48,.7);border:1px solid var(--ln);border-radius:12px;padding:3px;gap:2px;margin:8px 0 14px}
 .seg button{flex:1;min-height:40px;padding:0 6px;border-radius:9px;color:var(--mu);font-weight:600;font-size:14px}
 .seg button[aria-pressed=true]{background:rgba(var(--acr),.18);color:#fff;box-shadow:inset 0 0 0 1px rgba(var(--acr),.55)}
+.btn+.hint{margin-top:8px}
 .hint{color:var(--mu);font-size:13px;line-height:1.4;margin:-8px 0 14px}
 .names input{font-size:16px}
 .nrow input,select{font-size:16px}
@@ -479,6 +480,8 @@ textarea{width:100%;box-sizing:border-box;background:rgba(10,26,48,.7);border:1p
 .ackbtn.ready:not([disabled]){animation:ackpulse 1.5s ease-in-out infinite}
 @keyframes ackpulse{0%,100%{box-shadow:0 0 0 0 rgba(56,213,255,.55)}50%{box-shadow:0 0 0 9px rgba(56,213,255,0)}}
 @media (prefers-reduced-motion:reduce){.ackbtn.ready:not([disabled]){animation:none}}
+.mkb{margin-left:8px;border:1px solid rgba(255,255,255,.25);background:transparent;color:inherit;border-radius:8px;padding:4px 10px;font-size:12px}
+.mkb.on{background:rgba(255,59,78,.25);border-color:#ff3b4e}
 .opt.skipopt{margin-top:6px;border-style:dashed}
 .opt.skipopt small{opacity:.7;font-weight:400}
 .pl.mf{border-color:#ff3b4e;background:rgba(255,59,78,.2);box-shadow:0 0 0 1px rgba(255,59,78,.55),0 0 18px rgba(255,59,78,.5);opacity:1}
@@ -1271,12 +1274,15 @@ window.ScoreKit = (function () {
     ruth: { id: 'ruth', name: 'Ruth', title: 'The Follower', faction: 'neutral', night: 'follow', once: true, text: 'Neutral until you choose. Once per game, at night, choose a player: you join their side (Villagers or Mafia) and win when they win. If you never choose, you count with the villagers.', ref: 'Ruth 1:16', para: 'Ruth told Naomi, “Where you go I will go,” and stayed at her side.' },
     lazarus: { id: 'lazarus', name: 'Lazarus', title: 'The Risen', faction: 'neutral', night: 'none', text: 'Neutral. The first time you fall in the night, you rise again at the next dawn, and the villagers are told. You win, alongside whoever else wins, if you are alive when the game ends. Until then you count with the villagers.', ref: 'John 11:43-44', para: 'Jesus called out “Lazarus, come forth,” and the man who had died came out of the tomb.' },
     barabbas: { id: 'barabbas', name: 'Barabbas', title: 'The Released', faction: 'neutral', night: 'none', text: 'Neutral. The first time the villagers vote you out, you are released and spared, and the villagers are told. You win, alongside whoever else wins, if you are alive when the game ends. Until then you count with the villagers.', ref: 'Mark 15:15', para: 'The crowd asked for Barabbas to be set free, and Pilate released him.' },
+    saul: { id: 'saul', name: 'Saul', title: 'The Convert', faction: 'town', night: 'none', text: 'A villager. On the first two nights, Pontius Pilate’s investigation reads you as MAFIA, because of your past. After that you read clean. You may need to prove yourself.', ref: 'Acts 9:1-19', para: 'Saul set out to arrest the believers, and was met on the road to Damascus.' },
+    eutychus: { id: 'eutychus', name: 'Eutychus', title: 'The Dozer', faction: 'town', night: 'none', text: 'A villager. You dozed off during the sermon: your vote counts for nothing. No one else can see that.', ref: 'Acts 20:9', para: 'A young man named Eutychus sank into a deep sleep as Paul talked on and on, and fell from the window.' },
+    pharaoh: { id: 'pharaoh', name: 'Pharaoh', title: 'The Hardened Heart', faction: 'traitor', night: 'attack', aux: 'decree', text: 'A mafia member. Once per game, at night, harden your heart: tomorrow the villagers may not skip the vote.', ref: 'Exodus 8:15', para: 'Pharaoh hardened his heart and would not let the people go.' },
     jonah: { id: 'jonah', name: 'Jonah', title: 'The Reluctant', faction: 'neutral', night: 'none', text: 'Neutral. You win alone if the villagers vote you out on day 1 or day 2. Otherwise you count with the villagers.', ref: 'Jonah 1:12', para: 'Jonah told the sailors to throw him into the sea.' }
   };
-  const OPTIONAL = ['investigator', 'protector', 'deborah', 'daniel', 'peter', 'elijah', 'nathan', 'nicodemus', 'samson', 'mary', 'noah', 'esther', 'delilah', 'jezebel', 'ananias', 'haman', 'john', 'herod', 'jonah', 'zacchaeus', 'thomas', 'barnabas', 'cain', 'ruth', 'lazarus', 'barabbas'];
+  const OPTIONAL = ['investigator', 'protector', 'deborah', 'daniel', 'peter', 'elijah', 'nathan', 'nicodemus', 'samson', 'mary', 'noah', 'esther', 'delilah', 'jezebel', 'ananias', 'haman', 'john', 'herod', 'jonah', 'zacchaeus', 'thomas', 'barnabas', 'cain', 'ruth', 'lazarus', 'barabbas', 'saul', 'eutychus', 'pharaoh'];
   const TIMES = { nightSec: 90, daySec: 300, voteSec: 60, resultSec: 20, rolesSec: 75 };
   const clone = o => JSON.parse(JSON.stringify(o));
-  function fixState(s) { s.usedDay = s.usedDay || {}; s.bonus = s.bonus || {}; s.carry = s.carry || {}; s.dayEvents = s.dayEvents || []; s.dayLog = s.dayLog || []; if (s.fx === undefined) s.fx = null; s.estherPick = s.estherPick || {}; s.cain = s.cain || {}; if (s.win === undefined) s.win = null; if (s.nightSnap === undefined) s.nightSnap = null; if (!s.carry.sheltered) s.carry.sheltered = []; if (s.cfg && !s.cfg.events) s.cfg.events = 'eventful'; if (s.cfg && !s.cfg.score) s.cfg.score = ScoreKit.cfg('nw'); if (!s.board) s.board = ScoreKit.board(); s.vtr = s.vtr || {}; return s; }   // rooms saved by an older version keep working
+  function fixState(s) { s.usedDay = s.usedDay || {}; s.bonus = s.bonus || {}; s.carry = s.carry || {}; s.dayEvents = s.dayEvents || []; s.dayLog = s.dayLog || []; if (s.fx === undefined) s.fx = null; s.estherPick = s.estherPick || {}; s.cain = s.cain || {}; if (s.win === undefined) s.win = null; if (s.nightSnap === undefined) s.nightSnap = null; if (!s.carry.sheltered) s.carry.sheltered = []; if (s.cfg && !s.cfg.events) s.cfg.events = 'eventful'; if (s.cfg && !s.cfg.score) s.cfg.score = ScoreKit.cfg('nw'); if (!s.board) s.board = ScoreKit.board(); s.vtr = s.vtr || {}; s.marks = s.marks || {}; return s; }   // rooms saved by an older version keep working
   function rnd(s) { s.rs = (s.rs + 0x6D2B79F5) >>> 0; let t = s.rs; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
   const pick = (s, a) => a[Math.floor(rnd(s) * a.length)];
   function shuffle(s, a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd(s) * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
@@ -1318,6 +1324,7 @@ window.ScoreKit = (function () {
     if (T < 1) errs.push('Need at least 1 mafia member.');
     if (T < spec) errs.push('Not enough mafia for the mafia roles chosen (' + spec + ' special mafia roles, ' + T + ' mafia).');
     if (n >= MIN && T * 2 >= n) errs.push('Too many mafia for ' + n + ' players.');
+    if (sel.indexOf('saul') >= 0 && sel.indexOf('investigator') < 0) errs.push('Saul needs Pontius Pilate in the game: Pilate is the only one who can check him.');
     const others = sel.filter(r => ROLES[r].faction !== 'traitor').length;
     if (n >= MIN && T + others > n) errs.push('Too many special roles for ' + n + ' players. Remove ' + (T + others - n) + '.');
     return errs;
@@ -1379,7 +1386,7 @@ window.ScoreKit = (function () {
   /* ----- phases ----- */
   function setDeadline(s, sec, now) { s.deadline = sec > 0 && now ? now + sec * 1000 : 0; }
   function startNight(s, now) {
-    s.round++; s.muted = null; s.decree = false; s.phase = 'night'; s.night = { acts: {} }; s.readyVote = []; s.announce = null; s.vote = null;
+    s.round++; s.muted = null; s.decree = false; s.hardened = false; s.phase = 'night'; s.night = { acts: {} }; s.readyVote = []; s.announce = null; s.vote = null;
     s.bonus = {}; s.fx = null; s.dayEvents = []; s.dayLog = [];
     s.win = null;
     if (s.carry.sabbath) { s.carry.sabbath = false; s.night.sabbath = true; }
@@ -1427,6 +1434,7 @@ window.ScoreKit = (function () {
     const die = (p, cause) => { if (p.alive) { p.alive = false; dead.push(p.id); ev.push({ kind: 'death', pid: p.id, faction: tf(p), cause }); if (p.role === 'lazarus' && !s.used[p.id] && (cause === 'attack' || cause === 'sword')) { s.used[p.id] = true; s.carry.lazarus = p.id; note(s, p.id, 'You have fallen, but you will rise again at the next dawn.'); } } };
     // 2b Haman silences one vote
     al.filter(p => p.role === 'haman' && !blocked[p.id] && !s.used[p.id] && !sab).forEach(h => { const t = act(h.id).aux; if (t) { s.used[h.id] = true; s.muted = t; visits[t] = (visits[t] || 0) + 1; L.push(rn(h) + ' silenced ' + nm(t) + ': their vote will not count today.'); note(s, t, 'Your voice is silenced: your vote will not count today.'); } });
+    al.filter(p => p.role === 'pharaoh' && !blocked[p.id] && !s.used[p.id] && !sab).forEach(h => { if (act(h.id).use) { s.used[h.id] = true; s.hardened = true; L.push(rn(h) + ' hardened his heart: no skipping the vote today.'); note(s, h.id, 'Your heart is hardened: the villagers may not skip the vote today.'); } });
     al.filter(p => p.role === 'herod' && !blocked[p.id] && !s.used[p.id] && !sab).forEach(h => { if (act(h.id).use) { s.used[h.id] = true; s.decree = true; L.push(rn(h) + ' issued a decree: the first vote today is void.'); note(s, h.id, 'Your decree is set: the first vote today will be void.'); } });
     // 2c Noah shelters a pair
     let ark = [];
@@ -1460,10 +1468,11 @@ window.ScoreKit = (function () {
       else note(s, e.id, 'There was no one to bring back, so you kept your gift.');
     });
     // 7 information
-    const side = t => framed[t.id] ? 'Mafia' : t.role === 'ananias' ? 'Villagers' : isTraitor(t) ? 'Mafia' : 'Villagers';
+    const saulSus = t => t.role === 'saul' && s.round <= 2;
+    const side = t => framed[t.id] || saulSus(t) ? 'Mafia' : t.role === 'ananias' ? 'Villagers' : isTraitor(t) ? 'Mafia' : 'Villagers';
     al.forEach(p => {
       if (blocked[p.id]) return; const a = act(p.id), t = a.target && byId(s, a.target);
-      if (p.role === 'investigator' && t) { L.push(rn(p) + ' investigated ' + t.name + ' and was told: ' + side(t).toUpperCase() + (framed[t.id] ? ' (framed)' : t.role === 'ananias' ? ' (Ananias in disguise)' : '') + '.'); note(s, p.id, t.name + ' is on the side of the ' + (side(t) === 'Mafia' ? 'MAFIA.' : 'VILLAGERS.')); }
+      if (p.role === 'investigator' && t) { L.push(rn(p) + ' investigated ' + t.name + ' and was told: ' + side(t).toUpperCase() + (framed[t.id] ? ' (framed)' : saulSus(t) ? ' (Saul, before his conversion)' : t.role === 'ananias' ? ' (Ananias in disguise)' : '') + '.'); note(s, p.id, t.name + ' is on the side of the ' + (side(t) === 'Mafia' ? 'MAFIA.' : 'VILLAGERS.')); }
       if (p.role === 'nicodemus' && t) { const n = (visits[t.id] || 0); L.push(rn(p) + ' watched ' + t.name + ' and was told: ' + (n > 0 ? 'someone visited.' : 'no one visited.')); note(s, p.id, n > 0 ? 'Someone visited ' + t.name + ' in the night.' : 'No one visited ' + t.name + ' in the night.'); }
       if (p.role === 'john' && t && !s.used[p.id]) { s.used[p.id] = true; L.push(rn(p) + ' cried out about ' + t.name + ' (' + (isTraitor(t) ? 'a mafia member' : 'not a mafia member') + '). Announced at dawn.'); ev.push({ kind: 'voice', pid: t.id, side: isTraitor(t) ? 'Mafia' : 'Villagers', who: p.name }); }
     });
@@ -1522,12 +1531,12 @@ window.ScoreKit = (function () {
   function resolveVote(s, now) {
     if (s.decree && !s.vote.redo) { s.decree = false; s.vote = { votes: {}, result: null, redo: true }; setDeadline(s, voteSecs(s), now); sys(s, 'A decree is read: the first vote is void. Vote again.'); return; }
     const tally = {}; let samsonVictim = null;
-    alive(s).forEach(p => { if (s.muted === p.id) return; const t = s.vote.votes[p.id]; if (t && t !== 'abstain') tally[t] = (tally[t] || 0) + (p.role === 'deborah' ? 2 : 1) + (s.bonus[p.id] || 0); });
+    alive(s).forEach(p => { if (s.muted === p.id || p.role === 'eutychus') return; const t = s.vote.votes[p.id]; if (t && t !== 'abstain') tally[t] = (tally[t] || 0) + (p.role === 'deborah' ? 2 : 1) + (s.bonus[p.id] || 0); });
     const ids = Object.keys(tally).sort((a, b) => tally[b] - tally[a]); let elim = null, tie = false;
     if (ids.length) { const best = tally[ids[0]], tops = ids.filter(k => tally[k] === best); if (tops.length === 1) elim = tops[0]; else tie = true; }
     // Abstaining counts as a vote for "no one": a player is only voted out if more people named them than abstained.
-    let abstain = 0; alive(s).forEach(p => { if (s.muted !== p.id && s.vote.votes[p.id] === 'abstain') abstain += (p.role === 'deborah' ? 2 : 1) + (s.bonus[p.id] || 0); });
-    let abstained = false; if (ids.length && abstain >= tally[ids[0]]) { abstained = true; elim = null; tie = false; }
+    let abstain = 0; alive(s).forEach(p => { if (s.muted !== p.id && p.role !== 'eutychus' && s.vote.votes[p.id] === 'abstain') abstain += (p.role === 'deborah' ? 2 : 1) + (s.bonus[p.id] || 0); });
+    let abstained = false; if (abstain > 0 && (!ids.length || abstain >= tally[ids[0]])) { abstained = true; elim = null; tie = false; }
     let jubilee = false; if (elim && s.fx && s.fx.card === 'jubilee' && !(tally[elim] * 2 > alive(s).length)) { elim = null; jubilee = true; }
     const res = { tally, abstain, abstained, eliminated: elim, tie, jubilee, hideTally: !!(s.fx && s.fx.card === 'pillar'), faction: null, samson: null, spared: false, prevDead: s.lastDead }; s.vote.result = res; s.phase = 'result'; setDeadline(s, s.cfg.resultSec, now);
     const es = elim && alive(s).find(p => p.role === 'esther' && !s.used[p.id] && s.estherPick[p.id] === elim);
@@ -1552,8 +1561,8 @@ window.ScoreKit = (function () {
   /* ----- powers: day letters, Esther's plea, moderator windows ----- */
   const winsOn = s => !!(s.cfg.moderator && s.cfg.windows !== false);
   const WIN = { choose: 10000, read: 5000, grace: 1200 };
-  const LIVE_ROLES = { traitor: 1, ananias: 1, delilah: 1, jezebel: 1, haman: 1, herod: 1, protector: 1, investigator: 1, nicodemus: 1, john: 1 };   // acted out at night by pointing; the moderator marks them
-  const DUSK_ROLES = { delilah: 'aux', jezebel: 'aux', haman: 'aux', herod: 'use', elijah: 'use', peter: 'target', noah: 'pair', ruth: 'target' };               // chosen privately on the phone at dusk
+  const LIVE_ROLES = { pharaoh: 1, traitor: 1, ananias: 1, delilah: 1, jezebel: 1, haman: 1, herod: 1, protector: 1, investigator: 1, nicodemus: 1, john: 1 };   // acted out at night by pointing; the moderator marks them
+  const DUSK_ROLES = { pharaoh: 'use', delilah: 'aux', jezebel: 'aux', haman: 'aux', herod: 'use', elijah: 'use', peter: 'target', noah: 'pair', ruth: 'target' };               // chosen privately on the phone at dusk
   function dayAct(s, me, a) {   // returns an error string, or null when the power was used
     const by = me.id, R = ROLES[me.role];
     if (!R.day || s.usedDay[by]) return 'You can’t do that.';
@@ -1617,7 +1626,7 @@ window.ScoreKit = (function () {
     const sn = s.nightSnap;
     s.players.forEach(p => { if (!p.left) p.alive = !!sn.alive[p.id]; });
     s.used = clone(sn.used); s.lastProtect = clone(sn.lastProtect); s.danielHit = clone(sn.danielHit); s.lastDead = sn.lastDead; s.carry = clone(sn.carry); if (!s.carry.sheltered) s.carry.sheltered = [];
-    s.phase = 'night'; s.night = { acts: {}, replay: true, sabbath: false }; s.muted = null; s.decree = false; s.announce = null; s.ledgerPrev = s.ledger; s.ledger = null; s.fx = null; s.dayEvents = []; s.dayLog = []; s.bonus = {}; s.readyVote = []; s.vote = null; s.win = null;
+    s.phase = 'night'; s.night = { acts: {}, replay: true, sabbath: false }; s.muted = null; s.decree = false; s.hardened = false; s.announce = null; s.ledgerPrev = s.ledger; s.ledger = null; s.fx = null; s.dayEvents = []; s.dayLog = []; s.bonus = {}; s.readyVote = []; s.vote = null; s.win = null;
     s.joshuaDone = true; s.lastCard = 'joshua'; setDeadline(s, s.cfg.nightSec, now);
     sys(s, 'Joshua commands, and the sun stands still. The night is undone and will be played again.');
   }
@@ -1697,11 +1706,16 @@ window.ScoreKit = (function () {
       case 'START_VOTE': { if (!host || s.phase !== 'day') return err('Not now.'); startVote(s, now); return ok(); }
       case 'VOTE': {
         if (s.phase !== 'vote' || !me || !me.alive) return err('You can’t vote now.');
+        if (a.target === 'abstain' && s.hardened) return err('Pharaoh’s heart is hardened: you must name someone.');
         if (a.target !== 'abstain') { const t = byId(s, a.target); if (!t || !t.alive || t.id === by) return err('Pick another living player.'); }
         s.vote.votes[by] = a.target; if (alive(s).every(p => s.vote.votes[p.id])) resolveVote(s, now); return ok();
       }
       case 'CONTINUE': {
         if (s.phase !== 'result' || !host) return err('Not now.'); if (s.vote && s.vote.result && s.vote.result.samsonPending) return err('Samson takes his revenge first.'); startNight(s, now); return ok();
+      }
+      case 'MARK': {
+        if (!me || !me.alive || s.phase === 'lobby') return err('Not now.'); const t = byId(s, a.target); if (!t || !t.alive || t.id === by) return err('Pick another living player.');
+        s.marks = s.marks || {}; const m = s.marks[by] = (s.marks[by] || []).filter(x => byId(s, x) && byId(s, x).alive); const i = m.indexOf(t.id); if (i >= 0) m.splice(i, 1); else m.push(t.id); return ok();
       }
       case 'SPARE': return err('Esther now names a player before the vote.');
       case 'DAY_ACT': {
@@ -1711,7 +1725,7 @@ window.ScoreKit = (function () {
       case 'RESET': {
         if (!host || s.phase !== 'ended') return err('Not now.'); if (s.board.over) s.board = ScoreKit.board(); s.vtr = {};
         s.players = s.players.filter(p => !p.left); s.players.forEach(p => { p.role = null; p.alive = true; p.left = false; delete p.side; });
-        Object.assign(s, { muted: null, decree: false, phase: 'lobby', round: 0, deadline: 0, winner: null, winnerText: '', night: null, vote: null, announce: null, lastDead: null, used: {}, lastProtect: {}, danielHit: {}, readyVote: [], acked: [], notes: [], usedDay: {}, bonus: {}, carry: { sheltered: [] }, fx: null, dayEvents: [], dayLog: [], ledger: null, lastCard: null, estherPick: {}, win: null, nightSnap: null, joshuaDone: false, ledgerPrev: null, cain: {} });
+        Object.assign(s, { muted: null, decree: false, hardened: false, marks: {}, phase: 'lobby', round: 0, deadline: 0, winner: null, winnerText: '', night: null, vote: null, announce: null, lastDead: null, used: {}, lastProtect: {}, danielHit: {}, readyVote: [], acked: [], notes: [], usedDay: {}, bonus: {}, carry: { sheltered: [] }, fx: null, dayEvents: [], dayLog: [], ledger: null, lastCard: null, estherPick: {}, win: null, nightSnap: null, joshuaDone: false, ledgerPrev: null, cain: {} });
         sys(s, 'Back in the lobby.'); return ok();
       }
       case 'FORCE': {   // host moves things along when someone is away
@@ -1778,7 +1792,7 @@ window.ScoreKit = (function () {
     v.fx = s.fx ? Object.assign({}, s.fx, { name: s.fx.pid ? nmf(s.fx.pid) : undefined }) : null;
     v.dayEvents = (s.dayEvents || []).map(e => Object.assign({}, e, { name: e.pid ? nmf(e.pid) : undefined }));
     v.bonuses = Object.keys(s.bonus || {}).filter(k => s.bonus[k] > 0).map(k => ({ id: k, name: nmf(k), n: s.bonus[k] }));
-    v.muted = s.muted ? nmf(s.muted) : null; v.decree = !!s.decree; v.carry = { manna: s.carry && s.carry.manna ? nmf(s.carry.manna) : null, sabbath: !!(s.carry && s.carry.sabbath) };
+    v.muted = s.muted ? nmf(s.muted) : null; v.decree = !!s.decree; v.hardened = !!s.hardened; v.carry = { manna: s.carry && s.carry.manna ? nmf(s.carry.manna) : null, sabbath: !!(s.carry && s.carry.sabbath) };
     v.dayLog = (s.dayLog || []).map(e => ({ kind: e.kind, by: e.by ? nmf(e.by) : null, byRole: e.by ? ROLES[byId(s, e.by).role].name : 'The Messenger', a: e.a && nmf(e.a), b: e.b && nmf(e.b), same: e.same, target: e.target && nmf(e.target), about: e.about && nmf(e.about), claim: e.claim, how: e.how }));
     v.dayPowers = s.players.filter(x => x.alive && x.role && ROLES[x.role].day && !s.usedDay[x.id]).map(x => ({ id: x.id, name: x.name, role: x.role, kind: ROLES[x.role].day }));
     v.pleas = Object.keys(s.estherPick || {}).filter(id => byId(s, id) && byId(s, id).alive).map(id => ({ by: nmf(id), target: nmf(s.estherPick[id]) }));
@@ -1809,13 +1823,14 @@ window.ScoreKit = (function () {
     if (R) {
       v.me.role = R; v.me.faction = tf(p); if (p.role === 'cain' && s.cain[pid] && byId(s, s.cain[pid])) v.me.cainTarget = { id: s.cain[pid], name: byId(s, s.cain[pid]).name }; v.me.notes = s.notes.filter(x => x.pid === pid);
       if (isTraitor(p)) v.me.allies = s.players.filter(x => isTraitor(x) && x.id !== pid).map(x => ({ id: x.id, name: x.name, role: x.role, alive: x.alive }));
-      if (R.once || p.role === 'haman' || p.role === 'herod') v.me.used = !!s.used[pid];
+      v.me.marks = ((s.marks || {})[pid] || []).filter(x => { const q = byId(s, x); return q && q.alive; });
+      if (R.once || p.role === 'haman' || p.role === 'herod' || p.role === 'pharaoh') v.me.used = !!s.used[pid];
       if (p.role === 'esther') { const et = s.estherPick[pid]; v.me.estherPick = et && byId(s, et) && byId(s, et).alive ? { id: et, name: et === pid ? 'yourself' : byId(s, et).name } : null; }
       if (s.cfg.moderator && s.phase === 'night' && DUSK_ROLES[p.role] && p.alive) { const di = nightInfo(s, p); if (di) v.me.dusk = { kind: DUSK_ROLES[p.role], aux: di.aux, targets: di.targets, auxTargets: di.auxTargets, spent: duskIdle(p.role, di), canUse: di.canUse, reviveName: p.role === 'elijah' && s.lastDead ? byId(s, s.lastDead).name : null }; }
       if (s.phase === 'night' && !s.cfg.moderator) { v.night = nightInfo(s, p) || {}; v.night.submitted = !!s.night.acts[pid]; v.night.mine = s.night.acts[pid] || null; v.night.done = alive(s).filter(x => s.night.acts[x.id]).length; v.night.total = alive(s).length; v.night.lastDead = s.lastDead ? byId(s, s.lastDead).name : null; }
     }
     if (s.phase === 'day' || s.phase === 'vote' || s.phase === 'result' || over) v.announce = s.announce && { round: s.announce.round, events: s.announce.events.map(e => Object.assign({}, e, { name: e.pid ? byId(s, e.pid).name : undefined })) };
-    if (s.phase === 'vote') v.vote = { redo: !!s.vote.redo, mine: s.vote.votes[pid] || null, done: Object.keys(s.vote.votes).length, total: alive(s).length };
+    if (s.phase === 'vote') v.vote = { hardened: !!s.hardened, redo: !!s.vote.redo, mine: s.vote.votes[pid] || null, done: Object.keys(s.vote.votes).length, total: alive(s).length };
     if (s.phase === 'result' || (over && s.vote && s.vote.result)) { const r = s.vote.result; v.result = Object.assign({}, r, { name: r.eliminated ? byId(s, r.eliminated).name : null, samsonName: r.samson ? byId(s, r.samson).name : null, tallyNames: Object.keys(r.tally).map(k => ({ name: byId(s, k).name, n: r.tally[k] })).sort((a, b) => b.n - a.n) }); }
     const nmf = id => (byId(s, id) || { name: '?' }).name;
     if (s.phase === 'day' || s.phase === 'vote' || s.phase === 'result' || over) {
@@ -1830,7 +1845,7 @@ window.ScoreKit = (function () {
     if (s.win) { const dr = s.win.drafts[pid]; v.win = { kind: s.win.kind, openAt: s.win.openAt, chooseMs: s.win.chooseMs, readMs: s.win.readMs, closed: s.win.closed, closedAt: s.win.closedAt, missed: !!s.win.missed[pid], mine: dr || null }; }
     if (s.phase === 'day' && s.fx && s.fx.card === 'joshua' && !s.joshuaDone && s.nightSnap) v.joshuaReady = true;
     if (opts && opts.narrator) {   // the moderator (who is not playing) also sees the full story of the night and the day
-      v.ledger = s.ledger; v.muted = s.muted ? nmf(s.muted) : null; v.decree = !!s.decree; v.carry = { manna: s.carry && s.carry.manna ? nmf(s.carry.manna) : null, sabbath: !!(s.carry && s.carry.sabbath) };
+      v.ledger = s.ledger; v.muted = s.muted ? nmf(s.muted) : null; v.decree = !!s.decree; v.hardened = !!s.hardened; v.carry = { manna: s.carry && s.carry.manna ? nmf(s.carry.manna) : null, sabbath: !!(s.carry && s.carry.sabbath) };
       v.dayLog = (s.dayLog || []).map(e => ({ kind: e.kind, by: e.by ? nmf(e.by) : null, byRole: e.by ? ROLES[byId(s, e.by).role].name : 'The Messenger', a: e.a && nmf(e.a), b: e.b && nmf(e.b), same: e.same, target: e.target && nmf(e.target), about: e.about && nmf(e.about), claim: e.claim, how: e.how }));
       v.dayPowers = s.players.filter(x => x.alive && x.role && ROLES[x.role].day && !s.usedDay[x.id]).map(x => ({ id: x.id, name: x.name, role: x.role, kind: ROLES[x.role].day }));
     }
@@ -1855,7 +1870,7 @@ window.ScoreKit = (function () {
     });
     if (s.phase === 'vote') bots.forEach(b => {
       if (s.vote.votes[b.id]) return; const opts = alive(s).filter(x => x.id !== b.id && (!isTraitor(b) || !isTraitor(x)));
-      out.push({ type: 'VOTE', by: b.id, target: opts.length && rng() > .08 ? r(opts).id : 'abstain' });
+      out.push({ type: 'VOTE', by: b.id, target: opts.length && (s.hardened || rng() > .08) ? r(opts).id : 'abstain' });
     });
     if (s.phase === 'day') bots.forEach(b => {
       const R = ROLES[b.role]; const others = alive(s).filter(x => x.id !== b.id);
@@ -3276,6 +3291,9 @@ const EMB = {
   herod: '<path d="M14 66l8-34 18 18 10-26 10 26 18-18 8 34Z"/><path d="M22 78h56M50 82v10M38 92h24" opacity=".8"/>',
   thomas: '<path d="M30 86V54c0-6 8-6 8 0V30c0-6 8-6 8 0v20c0-6 8-6 8 0v6c0-5 8-5 8 0v14c0 16-8 26-20 26H42c-8 0-12-6-12-10Z"/><circle cx="70" cy="26" r="9" opacity=".7"/><path d="M70 20v4M70 29h.1" opacity=".9"/>',
   barnabas: '<path d="M50 84C24 66 14 50 14 36c0-12 9-20 19-20 7 0 13 4 17 10 4-6 10-10 17-10 10 0 19 8 19 20 0 14-10 30-36 48Z"/><path d="M34 42h32M50 30v24" opacity=".6"/>',
+  saul: '<path d="M50 12v20M50 68v20M12 50h20M68 50h20"/><circle cx="50" cy="50" r="14"/><path d="M26 26l10 10M64 64l10 10M74 26L64 36M36 64L26 74" opacity=".7"/>',
+  eutychus: '<path d="M22 90V30h56v60"/><path d="M22 30l28-18 28 18"/><path d="M38 52c4 4 10 4 14 0M60 52c3 3 7 3 10 0"/><path d="M40 72h20" opacity=".8"/>',
+  pharaoh: '<path d="M30 20h40l8 20-8 14v26H30V54l-8-14Z"/><path d="M38 32h24M50 54v26M38 44h24" opacity=".85"/>',
   townsperson: '<path d="M16 62c0-12 14-18 32-18 9 0 15 2 21 6l15-8-3 14c0 14-14 24-35 24S16 76 16 62Z"/><path d="M50 44c-6-9-6-16 0-24 6 8 6 15 0 24Z"/>'
 };
 const emb = (id, cls) => `<svg class="${cls || 'emb'}" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${EMB[id] || EMB.townsperson}</svg>`;
@@ -3423,6 +3441,8 @@ const TAROT_VARS = {
   N: '--b1:#0f4034;--b2:#04140f;--ac:#8fe0b4;--gl:rgba(120,230,170,.25)'
 };
 const TAROT_BACK = '<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="M50 10V90M26 34H74"/><circle cx="50" cy="50" r="38" opacity=".5"/></svg>';
+(function () { const c = (k, from, n, r) => { TAROT_ART[k] = Object.assign({}, TAROT_ART[from], { n, r }); };
+  c('saul', 'investigator', 'XXVIII · VILLAGERS', 'THE CONVERT'); c('eutychus', 'townsperson', 'XXIX · VILLAGERS', 'THE DOZER'); c('pharaoh', 'herod', 'XXX · MAFIA', 'THE HARDENED HEART'); })();
 function tarotFront(r) {
   const a = TAROT_ART[r.id] || TAROT_ART.townsperson;
   const cap = r.night === 'none' ? 'Your gift' : r.once ? 'Once per game' : 'Each night';
@@ -3922,7 +3942,7 @@ function nightHTML(v) {
   let head = '', body = '', ok = true;
   switch (n.kind) {
     case 'attack': head = ['Choose tonight’s victim', 'Your fellow mafia choose too. The most-chosen player falls (ties are settled at random). Use the Chat tab to whisper together.'];
-      body = targetList(n.targets, v, U.t, 'nwt'); if (n.aux) { body += `<h4 class="sec">${n.aux === 'block' ? 'Distract one player: their ability fails tonight' : n.aux === 'frame' ? 'Frame one player: they look like a mafia member tonight' : 'Silence one player (once per game): their vote will not count tomorrow. Optional.'}</h4>` + targetList(n.auxTargets, v, U.a, 'nwa'); } if (n.aux === 'decree') body += `<h4 class="sec">Issue a decree? (once per game)</h4><div class="opts"><button class="opt" role="switch" data-act="nwuse" aria-pressed="${!!U.use}" aria-checked="${!!U.use}"><span class="rd"></span><span class="nm">The first vote tomorrow is void. The villagers vote again.</span></button></div>`; ok = !!U.t; break;
+      body = targetList(n.targets, v, U.t, 'nwt'); if (n.aux) { body += `<h4 class="sec">${n.aux === 'block' ? 'Distract one player: their ability fails tonight' : n.aux === 'frame' ? 'Frame one player: they look like a mafia member tonight' : 'Silence one player (once per game): their vote will not count tomorrow. Optional.'}</h4>` + targetList(n.auxTargets, v, U.a, 'nwa'); } if (n.aux === 'decree') body += `<h4 class="sec">${R.id === 'pharaoh' ? 'Harden your heart? (once per game)' : 'Issue a decree? (once per game)'}</h4><div class="opts"><button class="opt" role="switch" data-act="nwuse" aria-pressed="${!!U.use}" aria-checked="${!!U.use}"><span class="rd"></span><span class="nm">${R.id === 'pharaoh' ? 'Tomorrow the villagers may not skip the vote.' : 'The first vote tomorrow is void. The villagers vote again.'}</span></button></div>`; ok = !!U.t; break;
     case 'shelter': head = ['Shelter a pair? (once per game)', 'Choose exactly two players, and you may be one of them. If the mafia strike either, the attack fails. Or hold back.']; body = `<h4 class="sec" style="margin-top:6px">First of the pair</h4>` + targetList(n.targets, v, U.t, 'nwt') + `<h4 class="sec">Second of the pair</h4>` + targetList(n.auxTargets, v, U.a, 'nwa'); ok = (!U.t && !U.a) || (!!U.t && !!U.a && U.t !== U.a); break;
     case 'investigate': head = ['Choose who to investigate', 'You will learn privately whether they are Villager or Mafia.']; body = targetList(n.targets, v, U.t, 'nwt'); ok = !!U.t; break;
     case 'protect': head = ['Choose who to protect', 'If the mafia strike them tonight, the attack fails. You may protect yourself, but not the same player two nights in a row.']; body = targetList(n.targets, v, U.t, 'nwt'); ok = !!U.t; break;
@@ -3933,7 +3953,7 @@ function nightHTML(v) {
     case 'follow': head = ['Follow someone? (once per game)', 'Choose a player. You join their side and win when they win. If a distraction stops you, the chance is lost. Hold back if you are not sure.']; body = targetList(n.targets, v, U.t, 'nwt'); ok = true; break;
     case 'revive': head = ['Bring someone back? (once per game)', n.canUse ? 'You can bring back ' + esc(n.lastDead || 'the last player to fall') + '.' : ''];
       if (!n.canUse) { head = ['Your gift is waiting', 'Your ability can only be used once someone has fallen. There is no one to bring back yet, so rest tonight.']; body = ''; } else body = `<div class="opts"><button class="opt" role="switch" data-act="nwuse" aria-pressed="${!!U.use}" aria-checked="${!!U.use}"><span class="rd"></span><span class="nm">Use my gift tonight</span></button></div>`; ok = true; break;
-    default: head = ['The night is quiet', 'You have no power tonight. Tapping a name below does nothing: it only keeps every screen looking the same, so no one can tell who has a power. Pick anyone (or no one), then rest.']; body = targetList(n.targets, v, U.t, 'nwt'); ok = true;
+    default: head = ['The night is quiet', 'You have no power tonight. Use the time to think: tap the players you suspect to flag them. Only you can see your flags. They show in the People tab and on your vote screen. Then rest.']; body = `<div class="opts">${n.targets.map(id => { const q = v.players.find(x => x.id === id), on = (v.me.marks || []).indexOf(id) >= 0; return `<button class="opt" role="switch" data-act="nwmark" data-id="${id}" aria-checked="${on}" aria-pressed="${on}"><span class="rd"></span><span class="nm">${esc(q.name)}${on ? ' 🚩' : ''}</span></button>`; }).join('')}</div>`; ok = true;
   }
   const label = (n.kind === 'revive' && !n.canUse) ? 'Rest until morning' : ((n.once && n.kind !== 'none' && !U.t && !U.use && n.kind !== 'revive') || (n.aux === 'mute' && !U.a && false)) ? 'Hold back tonight' : 'Confirm';
   return `<h3 class="ph">${head[0]}</h3><p class="sub">${head[1]}</p>${body}${act(n.kind === 'none' ? 'Rest until morning' : label, !ok)}${noteHTML(v)}`;
@@ -3941,8 +3961,8 @@ function nightHTML(v) {
 function voteHTML(v) {
   if (!v.me.alive) return `<div class="banner dead">You have fallen. Watch the vote from beyond.</div><p class="sub" style="text-align:center">${v.vote.done} of ${v.vote.total} have voted.</p>`;
   const others = v.players.filter(p => p.alive && !p.me).map(p => p.id), mine = A.U.vt || v.vote.mine;
-  return `${v.vote.redo ? `<div class="banner">${NWFlavor.html('decree', {}, v.round)}</div>` : ''}<h3 class="ph">Who is a mafia member?</h3><p class="sub">Pick the player you suspect, or choose Skip vote at the bottom. Then tap the button to lock it in. Only the totals are shown. You can change it until everyone is done.</p>
- <div class="opts" role="radiogroup">${others.map(id => { const q = v.players.find(x => x.id === id); return `<button class="opt" role="radio" data-act="nwvt" data-id="${id}" aria-checked="${mine === id}" aria-pressed="${mine === id}"><span class="rd"></span><span class="nm">${esc(q.name)}</span></button>`; }).join('')}<button class="opt skipopt" role="radio" data-act="nwvt" data-id="abstain" aria-checked="${mine === 'abstain'}" aria-pressed="${mine === 'abstain'}"><span class="rd"></span><span class="nm">Skip vote <small>(no one)</small></span></button></div>
+  return `${v.vote.redo ? `<div class="banner">${NWFlavor.html('decree', {}, v.round)}</div>` : ''}${v.vote.hardened ? `<div class="banner">Pharaoh’s heart is hardened. Today no one may skip the vote.</div>` : ''}<h3 class="ph">Who is a mafia member?</h3><p class="sub">Pick the player you suspect, or choose Skip vote at the bottom (unless today is hardened). Then tap the button to lock it in. Only the totals are shown. You can change it until everyone is done.</p>
+ <div class="opts" role="radiogroup">${others.map(id => { const q = v.players.find(x => x.id === id); return `<button class="opt" role="radio" data-act="nwvt" data-id="${id}" aria-checked="${mine === id}" aria-pressed="${mine === id}"><span class="rd"></span><span class="nm">${esc(q.name)}${(v.me.marks || []).indexOf(id) >= 0 ? ' 🚩' : ''}</span></button>`; }).join('')}${v.vote.hardened ? '' : `<button class="opt skipopt" role="radio" data-act="nwvt" data-id="abstain" aria-checked="${mine === 'abstain'}" aria-pressed="${mine === 'abstain'}"><span class="rd"></span><span class="nm">Skip vote <small>(no one)</small></span></button>`}</div>
  <div class="votedock"><button class="btn pri" data-act="nwvote" ${mine ? '' : 'disabled'}>${v.vote.mine ? 'Update my vote' : 'Lock in my vote'}</button><p class="sub" style="text-align:center;margin:8px 0 0"><b>${v.vote.done} of ${v.vote.total}</b> have voted</p></div>`;
 }
 function resultText(v, r) {
@@ -3977,7 +3997,7 @@ function nwMain(v) {
   return '';
 }
 function peopleHTML(v) {
-  return `<div class="plist">${v.players.map(p => `<div class="pl ${p.alive ? '' : 'off'}"><span class="av2">${esc(p.name.charAt(0).toUpperCase())}</span><span class="nm">${esc(p.name)}${p.me ? ' <small>(you)</small>' : ''}${p.host ? ' <small class="tagc">host</small>' : ''}${p.bot ? ' <small class="tagc">bot</small>' : ''}</span><small>${v.phase === 'lobby' ? (p.connected ? '' : 'offline') : p.left ? 'left' : !p.alive ? 'fallen' : p.voted ? 'voted ✓' : p.ready ? 'ready ✓' : (!p.connected && !p.bot ? 'offline' : 'alive')}</small></div>`).join('')}</div>${v.isHost && v.phase !== 'lobby' && v.phase !== 'ended' ? '<button class="btn sec" style="margin-top:12px;height:44px" data-act="nwforce">Move on without waiting</button><p class="hint">Use this if someone is away or disconnected.</p>' : ''}`;
+  return `<div class="plist">${v.players.map(p => `<div class="pl ${p.alive ? '' : 'off'}"><span class="av2">${esc(p.name.charAt(0).toUpperCase())}</span><span class="nm">${esc(p.name)}${p.me ? ' <small>(you)</small>' : ''}${(v.me.marks || []).indexOf(p.id) >= 0 ? ' 🚩' : ''}${p.host ? ' <small class="tagc">host</small>' : ''}${p.bot ? ' <small class="tagc">bot</small>' : ''}</span><small>${v.phase === 'lobby' ? (p.connected ? '' : 'offline') : p.left ? 'left' : !p.alive ? 'fallen' : p.voted ? 'voted ✓' : p.ready ? 'ready ✓' : (!p.connected && !p.bot ? 'offline' : 'alive')}</small>${v.phase !== 'lobby' && v.me.alive && p.alive && !p.me && !v.mod ? `<button class="mkb ${(v.me.marks || []).indexOf(p.id) >= 0 ? 'on' : ''}" data-act="nwmark" data-id="${p.id}" aria-pressed="${(v.me.marks || []).indexOf(p.id) >= 0}">${(v.me.marks || []).indexOf(p.id) >= 0 ? 'Suspect' : 'Mark'}</button>` : ''}</div>`).join('')}</div>${v.isHost && v.phase !== 'lobby' && v.phase !== 'ended' ? '<button class="btn sec" style="margin-top:12px;height:44px" data-act="nwforce">Move on without waiting</button><p class="hint">Use this if someone is away or disconnected.</p>' : ''}`;
 }
 function chatHint(v) {
   if (v.phase === 'lobby') return ['Lobby chat', 0]; if (v.phase === 'roles') return ['Chat opens after roles are seen', 1]; if (v.phase === 'ended') return ['Everyone can talk now', 0];
@@ -4049,6 +4069,7 @@ function nwAct(a, b) {
     case 'nwauto': return nwSend({ type: 'AUTO_CONFIG' });
     case 'nwstart': return nwSend({ type: 'START' });
     case 'nwack': return nwSend({ type: 'ACK_ROLE' });
+    case 'nwmark': return nwSend({ type: 'MARK', target: id });
     case 'nwt': U.t = U.t === id ? null : id; mdSync(); return nwFill(false);
     case 'nwa': U.a = U.a === id ? null : id; mdSync(); return nwFill(false);
     case 'nwuse': U.use = !U.use; mdSync(); return nwFill(false);
@@ -4500,12 +4521,13 @@ function joAct(a, b) {
 const MD_OMENS = ['A cold wind passes through the camp.', 'Somewhere in the dark, a lamp flickers out.', 'An owl calls three times, then falls silent.', 'The watchmen shift on the walls.', 'A dog barks once, far away.', 'Footsteps. Then nothing.', 'The fire has burned down to embers.', 'Something stirs among the tents.', 'The moon slips behind a cloud.', 'A door creaks, though no one is there.', 'The night is long, and nobody sleeps easily.', 'Far off, a jackal laughs.'];
 /* a short verse for players with nothing to report at dawn (King James Version) */
 const MD_VERSES = [['Thy word is a lamp unto my feet, and a light unto my path.', 'Psalm 119:105'], ['And the light shineth in darkness; and the darkness comprehended it not.', 'John 1:5'], ['I will both lay me down in peace, and sleep: for thou, LORD, only makest me dwell in safety.', 'Psalm 4:8'], ['Trust in the LORD with all thine heart; and lean not unto thine own understanding.', 'Proverbs 3:5'], ['Be still, and know that I am God.', 'Psalm 46:10'], ['The LORD is my light and my salvation; whom shall I fear?', 'Psalm 27:1'], ['Weeping may endure for a night, but joy cometh in the morning.', 'Psalm 30:5'], ['A soft answer turneth away wrath: but grievous words stir up anger.', 'Proverbs 15:1'], ['Ye shall know them by their fruits.', 'Matthew 7:16'], ['Lying lips are abomination to the LORD: but they that deal truly are his delight.', 'Proverbs 12:22'], ['Watch and pray, that ye enter not into temptation.', 'Matthew 26:41'], ['He that answereth a matter before he heareth it, it is folly and shame unto him.', 'Proverbs 18:13']];
-const MD_ORDER = ['delilah', 'jezebel', 'haman', 'herod', 'noah', 'protector', 'traitor', 'peter', 'elijah', 'investigator', 'john', 'nicodemus'];
+const MD_ORDER = ['delilah', 'jezebel', 'haman', 'herod', 'pharaoh', 'noah', 'protector', 'traitor', 'peter', 'elijah', 'investigator', 'john', 'nicodemus'];
 const MD_LIVE = { protector: 1, traitor: 1, investigator: 1, john: 1, nicodemus: 1 };
 const MD_LINES = {
   delilah: ['Delilah', 'Delilah, open your eyes. Point to the player you distract tonight, or shake your head. Close your eyes.'],
   jezebel: ['Jezebel', 'Jezebel, open your eyes. Point to the player you frame tonight, or shake your head. Close your eyes.'],
   haman: ['Haman', 'Haman, open your eyes. Point to a player whose vote you cancel tomorrow, or shake your head. Close your eyes.'],
+  pharaoh: ['Pharaoh', 'Pharaoh, open your eyes. Nod if you harden your heart tonight, or shake your head. Close your eyes.'],
   herod: ['Herod', 'Herod, open your eyes. Nod if you issue a decree tonight, or shake your head. Close your eyes.'],
   noah: ['Noah', 'Noah, open your eyes. Point to the pair you shelter, or shake your head. Close your eyes.'],
   protector: ['Rahab', 'Rahab, open your eyes. Point to the player you hide tonight. You may not hide the same player two nights in a row. Close your eyes.'],
@@ -4552,7 +4574,7 @@ function quizHTML(z, reveal) {
 const winTimerHTML = txt => `<div class="wtimer"><div><b data-wc>10</b><small>${txt}</small></div><span class="wbar"><i data-wbar></i></span></div>`;
 const PEEL = {   // what each dusk power is called on the phone
   delilah: ['Distract one player', 'Their ability fails tonight.'], jezebel: ['Frame one player', 'They look like a mafia member to investigations tonight.'],
-  haman: ['Silence one player (once per game)', 'Their vote will not count tomorrow. Optional.'], herod: ['Issue a decree? (once per game)', 'The first vote tomorrow is void. The villagers vote again.'],
+  haman: ['Silence one player (once per game)', 'Their vote will not count tomorrow. Optional.'], herod: ['Issue a decree? (once per game)', 'The first vote tomorrow is void. The villagers vote again.'], pharaoh: ['Harden your heart? (once per game)', 'Tomorrow the villagers may not skip the vote.'],
   ruth: ['Follow someone? (once per game)', 'You join their side and win when they win. Optional.'], elijah: ['Bring someone back? (once per game)', ''], peter: ['Strike a player? (once per game)', 'If they are a mafia member, they fall. If not, you fall instead. Optional.'], noah: ['Shelter a pair? (once per game)', 'Choose two players (you may be one). If the mafia strike either, the attack fails. Optional.']
 };
 function duskForm(v, confirm) {
@@ -4561,7 +4583,7 @@ function duskForm(v, confirm) {
   if (d.kind === 'aux') { body = targetList(d.auxTargets, v, U.t, 'nwt'); ok = id === 'haman' || !!U.t; }
   else if (d.kind === 'target') { body = targetList(d.targets, v, U.t, 'nwt'); }
   else if (d.kind === 'pair') { body = `<h4 class="sec" style="margin-top:6px">First of the pair</h4>${targetList(d.targets, v, U.t, 'nwt')}<h4 class="sec">Second of the pair</h4>${targetList(d.auxTargets, v, U.a, 'nwa')}`; ok = (!U.t && !U.a) || (!!U.t && !!U.a && U.t !== U.a); }
-  else { const lbl = id === 'herod' ? 'Issue the decree' : d.canUse ? 'Bring back ' + esc(d.reviveName || 'the last player to fall') : 'No one has fallen yet'; body = `<div class="opts"><button class="opt" role="switch" data-act="nwuse" aria-pressed="${!!U.use}" aria-checked="${!!U.use}" ${d.canUse || id === 'herod' ? '' : 'disabled'}><span class="rd"></span><span class="nm">${lbl}</span></button></div>`; }
+  else { const lbl = id === 'herod' ? 'Issue the decree' : id === 'pharaoh' ? 'Harden my heart' : d.canUse ? 'Bring back ' + esc(d.reviveName || 'the last player to fall') : 'No one has fallen yet'; body = `<div class="opts"><button class="opt" role="switch" data-act="nwuse" aria-pressed="${!!U.use}" aria-checked="${!!U.use}" ${d.canUse || id === 'herod' || id === 'pharaoh' ? '' : 'disabled'}><span class="rd"></span><span class="nm">${lbl}</span></button></div>`; }
   return `<div class="dpower"><small>Your power</small><h3 class="ph" style="margin:4px 0">${T[0]}</h3>${T[1] ? `<p class="sub">${T[1]}</p>` : ''}${body}${confirm ? `<button class="btn pri" data-act="mdduskgo" ${ok ? '' : 'disabled'} style="margin-top:10px">Confirm</button>` : '<p class="hint">Tap to choose. If you change your mind, tap again. Your last tap counts.</p>'}</div>`;
 }
 function dayForm(v, confirm) {
@@ -4654,6 +4676,7 @@ function rosterHTML(v, show) {
 function mdStanding(v) {
   const o = [];
   if (v.muted) o.push(`<b>${esc(v.muted)}</b>’s vote does not count today (silenced). Count silently; the phone handles it.`);
+  if (v.hardened) o.push('Pharaoh’s heart is hardened: no one may skip the vote today.');
   if (v.decree) o.push('Herod’s decree: the first vote is void. Mark it, then the villagers vote again.');
   (v.bonuses || []).forEach(b => o.push(`<b>${esc(b.name)}</b> holds ${b.n} extra vote${b.n > 1 ? 's' : ''} today. Count silently.`));
   (v.deborah || []).forEach(d => o.push(`<b>${esc(d.name)}</b> is Deborah: their vote counts twice.`));
@@ -4766,7 +4789,7 @@ function modVote(v) {
   const rows = alive.map(p => {
     const silenced = p.name === mutedName, x = U.mv[p.id] || '', extra = (deb(p.id) ? 1 : 0) + (p.bonus || 0);
     const badge = extra && !silenced ? `<span class="x2">×${1 + extra}</span>` : '', conf = deb(p.id) && x && !silenced ? `<div class="dconf">${esc(p.name)}’s vote counts twice ✓</div>` : '';
-    return `<div class="vrow"><div class="vn"><b>${esc(p.name)}</b> ${badge}${silenced ? '<small> silenced</small>' : ''}</div><select data-vsel="${p.id}" aria-label="${esc(p.name)} voted for"><option value="">Tap to mark</option><option value="abstain" ${x === 'abstain' ? 'selected' : ''}>Skip vote (no one)</option>${alive.filter(o => o.id !== p.id).map(o => `<option value="${o.id}" ${x === o.id ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select>${conf}</div>`;
+    return `<div class="vrow"><div class="vn"><b>${esc(p.name)}</b> ${badge}${silenced ? '<small> silenced</small>' : ''}</div><select data-vsel="${p.id}" aria-label="${esc(p.name)} voted for"><option value="">Tap to mark</option>${v.hardened ? '' : `<option value="abstain" ${x === 'abstain' ? 'selected' : ''}>Skip vote (no one)</option>`}${alive.filter(o => o.id !== p.id).map(o => `<option value="${o.id}" ${x === o.id ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select>${conf}</div>`;
   }).join('');
   const need = alive.filter(p => p.name !== mutedName), ready = need.every(p => U.mv[p.id]);
   return `<div class="script"><small>Say aloud</small>${v.vote && v.vote.redo ? 'The first vote is void. Vote again. ' : ''}Vote now. On three, everyone points at the player they suspect.</div>
